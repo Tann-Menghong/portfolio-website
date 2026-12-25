@@ -5,31 +5,20 @@ import { createClient } from "@libsql/client";
 import { sql } from "drizzle-orm";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
+import { databaseLocation } from "./location";
 import * as schema from "./schema";
 import { seed } from "./seed";
 
 export type Db = LibSQLDatabase<typeof schema>;
 
-const DEFAULT_URL = "file:./data/portfolio.db";
-
-function databaseUrl(): string {
-  const url = process.env.DATABASE_URL?.trim();
-  if (url) return url;
-  if (process.env.VERCEL || process.env.NETLIFY) {
-    throw new Error(
-      "DATABASE_URL is not set. This host has no permanent disk, so the site needs a hosted database. " +
-        "Create a free one at https://turso.tech and set DATABASE_URL and DATABASE_AUTH_TOKEN.",
-    );
-  }
-  return DEFAULT_URL;
-}
-
 async function open(): Promise<Db> {
-  const url = databaseUrl();
+  const location = databaseLocation();
+  if (!location) throw new Error("No database is connected. Set DATABASE_URL and DATABASE_AUTH_TOKEN, then deploy again.");
+  const { url, authToken } = location;
   const local = url.startsWith("file:");
   if (local) mkdirSync(path.dirname(path.resolve(url.slice("file:".length))), { recursive: true });
 
-  const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN, timeout: 5000 });
+  const client = createClient({ url, authToken, timeout: 5000 });
   if (local) await client.execute("PRAGMA journal_mode = WAL");
   const db = drizzle(client, { schema });
 

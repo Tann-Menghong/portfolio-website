@@ -36,7 +36,7 @@ export function Row({
         </Link>
         <span className="mt-0.5 flex items-center gap-1.5 text-sm text-dim sm:mt-0">
           {badges && <span className="flex shrink-0 gap-1.5 sm:hidden">{badges}</span>}
-          <span className="truncate first-letter:uppercase">{note}</span>
+          <span className="truncate">{note}</span>
         </span>
       </span>
       {badges && <span className="flex shrink-0 gap-1.5 max-sm:hidden">{badges}</span>}

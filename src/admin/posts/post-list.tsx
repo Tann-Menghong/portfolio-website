@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { Copy, Ellipsis, Eye, EyeOff, PenLine, Plus, Search, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import { useOptimistic, useState } from "react";
 import { NewEntryDialog } from "@/admin/entries/new-entry";
@@ -62,7 +63,7 @@ export function PostList({ posts, startNew }: { posts: PostRow[]; startNew: bool
                 href={`/admin/posts/${row.id}`}
                 title={row.title}
                 note={
-                  <>
+                  <span className={clsx("block truncate", row.state === "published" && "first-letter:uppercase")}>
                     {row.state !== "draft" && (
                       <>
                         {row.state === "scheduled" && "Goes live "}
@@ -72,7 +73,7 @@ export function PostList({ posts, startNew }: { posts: PostRow[]; startNew: bool
                     {row.state !== "draft" && row.tags.length > 0 && ", "}
                     {row.tags.join(", ")}
                     {row.state === "draft" && !row.tags.length && "Not published yet"}
-                  </>
+                  </span>
                 }
                 badges={
                   (row.sample || row.state !== "published") && (

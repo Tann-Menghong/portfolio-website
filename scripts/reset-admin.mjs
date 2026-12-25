@@ -13,7 +13,9 @@ const { createClient } = require("@libsql/client");
 
 loadEnvConfig(process.cwd(), false, { info: () => {}, error: console.error });
 
-const url = process.env.DATABASE_URL?.trim() || "file:./data/portfolio.db";
+// The same choice as src/db/location.ts.
+const url = (process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL)?.trim() || "file:./data/portfolio.db";
+const authToken = process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN;
 const file = url.startsWith("file:") ? url.slice("file:".length) : null;
 
 function stop(message) {
@@ -23,7 +25,7 @@ function stop(message) {
 
 if (file && !existsSync(file)) stop(`There’s no database at ${file}. Run this in the folder the site runs in.`);
 
-const db = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+const db = createClient({ url, authToken });
 const found = await db.execute("select id, email from users limit 1").catch(() => ({ rows: [] }));
 const [owner] = found.rows;
 if (!owner) stop("This site has no account yet. Open /admin/setup in your browser to create it.");
