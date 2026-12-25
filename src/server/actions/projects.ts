@@ -1,6 +1,7 @@
 "use server";
 
 import { eq, sql } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { projects } from "@/db/schema";
 import { projectHref } from "@/lib/content/cards";
@@ -18,39 +19,50 @@ async function findProject(id: string) {
   return project;
 }
 
-/** Creates the project when `id` is null. `base` guards against overwriting a newer copy. */
+/** Starts a draft with nothing but a name. */
+export async function createProject(name: string): Promise<Result<{ id: string }>> {
+  return asOwner(async () => {
+    const { title, ...empty } = projectDraft.parse({ title: name });
+    if (!title) throw new Problem("Give the project a name.");
+    const db = await getDb();
+    const id = newId();
+    const slug = await freeSlug(projects, slugify(title));
+    const now = new Date();
+    // New work goes first.
+    const [{ first }] = await db.select({ first: sql<number>`coalesce(min(${projects.position}), 0) - 1` }).from(projects);
+    await db.insert(projects).values({ ...empty, id, title, slug, position: first, createdAt: now, updatedAt: now });
+    await reclaimAddress(projectHref(slug));
+    refreshSite();
+    return { id };
+  });
+}
+
+/** `base` guards against overwriting a newer copy. */
 export async function saveProject(input: {
-  id: string | null;
+  id: string;
   draft: ProjectDraft;
   base: number;
   force?: boolean;
-}): Promise<Result<{ id: string; slug: string; at: number }>> {
+}): Promise<Result<{ slug: string; at: number }>> {
   return asOwner(async () => {
     const draft = projectDraft.parse(input.draft);
     if (!draft.title) throw new Problem("Give the project a name.");
-    const db = await getDb();
-    const current = input.id ? await findProject(input.id) : null;
-    if (current && current.updatedAt.getTime() > input.base && !input.force) {
+    const current = await findProject(input.id);
+    if (current.updatedAt.getTime() > input.base && !input.force) {
       throw new Problem("This project was changed in another tab or on another device since you opened it.", "conflict");
     }
     const wanted = slugify(draft.slug);
-    const slug = wanted ? await claimSlug(projects, wanted, input.id) : await freeSlug(projects, slugify(draft.title), input.id);
+    // An address that only follows the name may be numbered; one that was typed is taken as it is or refused.
+    const slug = wanted === slugify(draft.title) ? await freeSlug(projects, wanted, current.id) : await claimSlug(projects, wanted, current.id);
     const now = new Date();
-    const values = { ...draft, slug, body: cleanRich(draft.body), sample: false, updatedAt: now };
-
-    if (current) {
-      await db.update(projects).set(values).where(eq(projects.id, current.id));
-      if (slug !== current.slug) await keepOldAddress(projectHref(current.slug), projectHref(slug));
-      refreshSite();
-      return { id: current.id, slug, at: now.getTime() };
-    }
-    const id = newId();
-    // New work goes first.
-    const [{ first }] = await db.select({ first: sql<number>`coalesce(min(${projects.position}), 0) - 1` }).from(projects);
-    await db.insert(projects).values({ ...values, id, position: first, createdAt: now });
-    await reclaimAddress(projectHref(slug));
+    const db = await getDb();
+    await db
+      .update(projects)
+      .set({ ...draft, slug, body: cleanRich(draft.body), sample: false, updatedAt: now })
+      .where(eq(projects.id, current.id));
+    if (slug !== current.slug) await keepOldAddress(projectHref(current.slug), projectHref(slug));
     refreshSite();
-    return { id, slug, at: now.getTime() };
+    return { slug, at: now.getTime() };
   });
 }
 
@@ -103,11 +115,13 @@ export async function duplicateProject(id: string): Promise<Result<{ id: string 
   });
 }
 
-export async function deleteProject(id: string): Promise<Result> {
+/** From its own form, deleting also leads back to the list. */
+export async function deleteProject(id: string, toList = false): Promise<Result> {
   return asOwner(async () => {
     const db = await getDb();
     await db.delete(projects).where(eq(projects.id, id));
     refreshSite();
+    if (toList) redirect("/admin/projects");
     return null;
   });
 }

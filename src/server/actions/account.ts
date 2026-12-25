@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { settings, users } from "@/db/schema";
 import { newId } from "@/lib/id";
+import { isTimeZone } from "@/lib/text";
 import { findPreset } from "@/lib/theme/presets";
 import {
   asOwner,
@@ -23,7 +24,7 @@ import {
 import { getSite } from "@/server/content";
 import { allow, clientAddress, forgive } from "@/server/limits";
 import { hashPassword, verifyPassword } from "@/server/passwords";
-import { refreshSite } from "@/server/publish";
+import { refreshAdmin, refreshSite } from "@/server/publish";
 
 const NAME = z.string().trim().min(1, "Enter your name.").max(80, "Keep your name under 80 characters.");
 const EMAIL = z.string().trim().toLowerCase().max(200).pipe(z.email("Enter a full email address, like name@example.com."));
@@ -65,8 +66,8 @@ export async function createOwner(_: SetupState, form: FormData): Promise<SetupS
   const db = await getDb();
   // One statement, so two people submitting at the same moment can't both succeed.
   const created = await db.run(
-    sql`insert into ${users} ("id", "name", "email", "password_hash", "created_at", "updated_at")
-        select ${id}, ${name}, ${email}, ${passwordHash}, ${now.getTime()}, ${now.getTime()}
+    sql`insert into ${users} ("id", "email", "password_hash", "created_at", "updated_at")
+        select ${id}, ${email}, ${passwordHash}, ${now.getTime()}, ${now.getTime()}
         where not exists (select 1 from ${users})`,
   );
   if (!created.rowsAffected) redirect("/admin/login");
@@ -76,7 +77,7 @@ export async function createOwner(_: SetupState, form: FormData): Promise<SetupS
   const changes = {
     identity: { ...site.identity, name, role: values.role },
     advanced: { ...site.advanced, notifyEmail: email },
-    seo: { ...site.seo, siteUrl: site.seo.siteUrl || (await publicOrigin()) },
+    seo: { ...site.seo, siteUrl: site.seo.siteUrl || (await publicOrigin()), timeZone: isTimeZone(read("timeZone")) ? read("timeZone") : "" },
     ...(preset ? { theme: preset.theme } : {}),
   };
   for (const [key, value] of Object.entries(changes)) {
@@ -129,16 +130,15 @@ export async function signOut(): Promise<void> {
   redirect("/admin/login");
 }
 
-export async function updateAccount(input: { name: string; email: string; password: string }): Promise<Result> {
+/** The address used to sign in. It appears nowhere on the site. */
+export async function changeEmail(input: { email: string; password: string }): Promise<Result> {
   return asOwner(async (owner) => {
-    const name = NAME.safeParse(input.name);
     const email = EMAIL.safeParse(input.email);
-    if (!name.success) throw new Problem(name.error.issues[0].message);
     if (!email.success) throw new Problem(email.error.issues[0].message);
     await confirmPassword(owner.id, input.password);
     const db = await getDb();
-    await db.update(users).set({ name: name.data, email: email.data, updatedAt: new Date() }).where(eq(users.id, owner.id));
-    refreshSite();
+    await db.update(users).set({ email: email.data, updatedAt: new Date() }).where(eq(users.id, owner.id));
+    refreshAdmin();
     return null;
   });
 }
@@ -155,7 +155,7 @@ export async function changePassword(input: { current: string; next: string }): 
       .set({ passwordHash: await hashPassword(next.data), updatedAt: new Date() })
       .where(eq(users.id, owner.id));
     await endOtherSessions(owner);
-    refreshSite();
+    refreshAdmin();
     return null;
   });
 }
@@ -163,7 +163,7 @@ export async function changePassword(input: { current: string; next: string }): 
 export async function signOutOthers(): Promise<Result> {
   return asOwner(async (owner) => {
     await endOtherSessions(owner);
-    refreshSite();
+    refreshAdmin();
     return null;
   });
 }

@@ -16,7 +16,8 @@ export function useRun() {
         if (!result) return;
         if (!result.ok) toast.error(result.error);
         else if (typeof done === "string") toast.success(done);
-        else done?.(result.data);
+        // Still part of the same transition, so a button stays busy until the next page is there.
+        else start(() => done?.(result.data));
       } catch (error) {
         unstable_rethrow(error);
         toast.error("Couldn’t reach the server. Check your connection and try again.");

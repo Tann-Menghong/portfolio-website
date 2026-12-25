@@ -58,7 +58,7 @@ export function SeoFields({
   value: SeoValue;
   onChange: (change: Partial<SeoValue>) => void;
   /** What is used when a box is left empty. */
-  fallback: { title: string; description: string };
+  fallback: { title: string; description: string; picture?: string };
   address: string;
 }) {
   const title = value.title || fallback.title;
@@ -81,6 +81,13 @@ export function SeoFields({
       <Field label="Picture for shared links" help="Shown when someone posts the link. Wide images work best.">
         {(ids) => <ImageInput id={ids.id} value={value.image} onChange={(image) => onChange({ image })} />}
       </Field>
+      {fallback.picture && !value.image && (
+        <figure className="-mt-1 max-w-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element -- drawn by this site */}
+          <img src={fallback.picture} alt="Your name on artwork in your colors" width={1200} height={630} className="h-auto w-full rounded-control border" />
+          <figcaption className="mt-1.5 text-sm text-dim">Without a picture of your own, this one is used.</figcaption>
+        </figure>
+      )}
       <Switch
         label="Hide from search engines"
         help="People with the link can still open it."

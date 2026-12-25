@@ -88,6 +88,13 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
             <PasswordInput {...ids} name="password" value={form.password} onChange={set("password")} autoComplete="new-password" required minLength={10} maxLength={200} />
           )}
         </Field>
+        <input
+          type="hidden"
+          name="timeZone"
+          ref={(node) => {
+            if (node) node.value = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          }}
+        />
         {needsCode && (
           <Field
             label="Setup code"

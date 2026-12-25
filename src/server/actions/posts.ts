@@ -1,10 +1,11 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { posts } from "@/db/schema";
 import { postHref } from "@/lib/content/cards";
-import { postDraft, type PostDraft } from "@/lib/content/entries";
+import { chosenDate, postDraft, type PostDraft } from "@/lib/content/entries";
 import { newId } from "@/lib/id";
 import { slugify } from "@/lib/text";
 import { asOwner, Problem, type Result } from "@/server/auth";
@@ -18,44 +19,49 @@ async function findPost(id: string) {
   return post;
 }
 
-/** Creates the post when `id` is null. `base` guards against overwriting a newer copy. */
+/** Starts a draft with nothing but a title. */
+export async function createPost(name: string): Promise<Result<{ id: string }>> {
+  return asOwner(async () => {
+    const { title, ...empty } = postDraft.parse({ title: name });
+    if (!title) throw new Problem("Give the post a title.");
+    const db = await getDb();
+    const id = newId();
+    const slug = await freeSlug(posts, slugify(title));
+    const now = new Date();
+    await db.insert(posts).values({ ...empty, id, title, slug, publishedAt: now, createdAt: now, updatedAt: now });
+    await reclaimAddress(postHref(slug));
+    refreshSite();
+    return { id };
+  });
+}
+
+/** `base` guards against overwriting a newer copy. */
 export async function savePost(input: {
-  id: string | null;
+  id: string;
   draft: PostDraft;
   base: number;
   force?: boolean;
-}): Promise<Result<{ id: string; slug: string; at: number }>> {
+}): Promise<Result<{ slug: string; at: number; publishedAt: number | null }>> {
   return asOwner(async () => {
     const draft = postDraft.parse(input.draft);
     if (!draft.title) throw new Problem("Give the post a title.");
-    const db = await getDb();
-    const current = input.id ? await findPost(input.id) : null;
-    if (current && current.updatedAt.getTime() > input.base && !input.force) {
+    const current = await findPost(input.id);
+    if (current.updatedAt.getTime() > input.base && !input.force) {
       throw new Problem("This post was changed in another tab or on another device since you opened it.", "conflict");
     }
     const wanted = slugify(draft.slug);
-    const slug = wanted ? await claimSlug(posts, wanted, input.id) : await freeSlug(posts, slugify(draft.title), input.id);
+    // An address that only follows the name may be numbered; one that was typed is taken as it is or refused.
+    const slug = wanted === slugify(draft.title) ? await freeSlug(posts, wanted, current.id) : await claimSlug(posts, wanted, current.id);
     const now = new Date();
-    const values = {
-      ...draft,
-      slug,
-      body: cleanRich(draft.body),
-      publishedAt: new Date(draft.publishedAt),
-      sample: false,
-      updatedAt: now,
-    };
-
-    if (current) {
-      await db.update(posts).set(values).where(eq(posts.id, current.id));
-      if (slug !== current.slug) await keepOldAddress(postHref(current.slug), postHref(slug));
-      refreshSite();
-      return { id: current.id, slug, at: now.getTime() };
-    }
-    const id = newId();
-    await db.insert(posts).values({ ...values, id, createdAt: now });
-    await reclaimAddress(postHref(slug));
+    const publishedAt = draft.publishedAt !== null ? new Date(draft.publishedAt) : draft.status === "published" ? now : current.createdAt;
+    const db = await getDb();
+    await db
+      .update(posts)
+      .set({ ...draft, slug, body: cleanRich(draft.body), publishedAt, sample: false, updatedAt: now })
+      .where(eq(posts.id, current.id));
+    if (slug !== current.slug) await keepOldAddress(postHref(current.slug), postHref(slug));
     refreshSite();
-    return { id, slug, at: now.getTime() };
+    return { slug, at: now.getTime(), publishedAt: chosenDate({ ...current, status: draft.status, publishedAt }) };
   });
 }
 
@@ -68,8 +74,7 @@ export async function setPostStatus(id: string, status: "draft" | "published"): 
       .update(posts)
       .set({
         status: status === "published" ? "published" : "draft",
-        // Publishing a draft dates it today, unless it's scheduled for later.
-        ...(status === "published" && post.status === "draft" && post.publishedAt < now ? { publishedAt: now } : {}),
+        ...(status === "published" && chosenDate(post) === null ? { publishedAt: now } : {}),
         updatedAt: now,
       })
       .where(eq(posts.id, id));
@@ -100,11 +105,13 @@ export async function duplicatePost(id: string): Promise<Result<{ id: string }>>
   });
 }
 
-export async function deletePost(id: string): Promise<Result> {
+/** From its own form, deleting also leads back to the list. */
+export async function deletePost(id: string, toList = false): Promise<Result> {
   return asOwner(async () => {
     const db = await getDb();
     await db.delete(posts).where(eq(posts.id, id));
     refreshSite();
+    if (toList) redirect("/admin/posts");
     return null;
   });
 }

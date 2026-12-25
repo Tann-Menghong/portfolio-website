@@ -5,11 +5,14 @@ import { getDb } from "@/db";
 import { pages, posts, projects } from "@/db/schema";
 import { countTags, postHref, projectHref } from "@/lib/content/cards";
 import { parseSections, sectionTitle } from "@/lib/content/sections";
+import { RESUME_PATH } from "@/lib/content/site";
 import { truncate } from "@/lib/text";
+import { getSite } from "./content";
 
 /** Everything on the site that a form can link to or choose from, drafts included. */
 export async function getLibrary(): Promise<Library> {
   const db = await getDb();
+  const { identity } = await getSite();
   const [pageRows, projectRows, postRows] = await db.batch([
     db.select({ slug: pages.slug, title: pages.title, sections: pages.sections }).from(pages).orderBy(asc(pages.createdAt)),
     db
@@ -39,6 +42,7 @@ export async function getLibrary(): Promise<Library> {
             href: `/${slug}#${section.style.anchor}`,
           })),
       ]),
+      ...(identity.resume ? [{ group: "Pages" as const, label: "Résumé", href: RESUME_PATH }] : []),
       ...projectRows.map(({ slug, title }) => ({ group: "Projects" as const, label: title, href: projectHref(slug) })),
       ...postRows.map(({ slug, title }) => ({ group: "Posts" as const, label: title, href: postHref(slug) })),
     ],

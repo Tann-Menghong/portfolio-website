@@ -2,6 +2,7 @@ import "server-only";
 import { asc, desc, eq, gte, and, lt, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { messages, pages, posts, projects, referrers, views } from "@/db/schema";
+import { chosenDate, postDraft, projectDraft } from "@/lib/content/entries";
 import { parseSections } from "@/lib/content/sections";
 import { getCatalog, getSite } from "./content";
 
@@ -84,7 +85,7 @@ export async function getChecklist() {
       {
         title: "Add your first project",
         text: "A name, a picture and a few sentences are enough to start.",
-        href: "/admin/projects/new",
+        href: "/admin/projects?new",
         done: Boolean(ownProject),
       },
       {
@@ -113,6 +114,8 @@ export async function getLatestMessages(limit = 4) {
 
 export async function listPages() {
   const db = await getDb();
+  const { header } = await getSite();
+  const menu = new Set(header.links.map((link) => link.href));
   const rows = await db
     .select({
       id: pages.id,
@@ -120,12 +123,11 @@ export async function listPages() {
       title: pages.title,
       status: pages.status,
       updatedAt: pages.updatedAt,
-      sections: sql<number>`json_array_length(${pages.sections})`,
     })
     .from(pages)
     .orderBy(asc(pages.createdAt));
   // Home always comes first.
-  return rows.sort((a, b) => Number(a.slug !== "") - Number(b.slug !== ""));
+  return rows.sort((a, b) => Number(a.slug !== "") - Number(b.slug !== "")).map((page) => ({ ...page, inMenu: menu.has(`/${page.slug}`) }));
 }
 
 export async function listProjects() {
@@ -148,7 +150,7 @@ export async function listProjects() {
 
 export async function listPosts() {
   const db = await getDb();
-  return db
+  const rows = await db
     .select({
       id: posts.id,
       slug: posts.slug,
@@ -160,6 +162,39 @@ export async function listPosts() {
     })
     .from(posts)
     .orderBy(desc(posts.publishedAt));
+  return rows.map(({ status, publishedAt, ...row }) => ({
+    ...row,
+    at: publishedAt.getTime(),
+    state: status === "draft" ? ("draft" as const) : publishedAt.getTime() > Date.now() ? ("scheduled" as const) : ("published" as const),
+  }));
+}
+
+/** One project as its form edits it. */
+export async function getProjectForm(id: string) {
+  const readAt = Date.now();
+  const db = await getDb();
+  const [row] = await db.select().from(projects).where(eq(projects.id, id)).limit(1);
+  return row ? { readAt, draft: projectDraft.parse(row) } : null;
+}
+
+/** One post as its form edits it. */
+export async function getPostForm(id: string) {
+  const readAt = Date.now();
+  const db = await getDb();
+  const [row] = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
+  return row ? { readAt, draft: postDraft.parse({ ...row, publishedAt: chosenDate(row) }) } : null;
+}
+
+/** Newest first. The inbox shows a few hundred at most, which is plenty for one person's site. */
+export async function listMessages(archived: boolean) {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(archived ? eq(messages.status, "archived") : ne(messages.status, "archived"))
+    .orderBy(desc(messages.createdAt))
+    .limit(300);
+  return rows.map((row) => ({ ...row, createdAt: row.createdAt.getTime() }));
 }
 
 /** Everything the page editor needs, or null when there is no such page. */

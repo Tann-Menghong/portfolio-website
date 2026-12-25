@@ -32,7 +32,13 @@ export type ProjectDraft = z.output<typeof projectDraft>;
 export const postDraft = z.object({
   ...shared,
   excerpt: line(400),
-  /** Milliseconds. A time in the future keeps the post hidden until then. */
-  publishedAt: z.number().catch(() => Date.now()),
+  /** Milliseconds. A later time keeps the post hidden until then; null means the moment it's published. */
+  publishedAt: z.number().nullable().catch(null),
 });
 export type PostDraft = z.output<typeof postDraft>;
+
+/** The date a post carries, or null while it's a draft nobody has given one. */
+export function chosenDate(post: { status: "draft" | "published"; publishedAt: Date; createdAt: Date }): number | null {
+  const at = post.publishedAt.getTime();
+  return post.status === "draft" && at === post.createdAt.getTime() ? null : at;
+}

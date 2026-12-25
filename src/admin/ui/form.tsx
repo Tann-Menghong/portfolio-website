@@ -7,6 +7,9 @@ import { useId, useState, type ComponentPropsWithRef, type ReactNode } from "rea
 import type { Option } from "@/lib/content/fields";
 import { IconButton } from "./button";
 
+/** A button inside a `Field` is announced with the field's label followed by its own text. */
+export const labelledButton = (id?: string) => (id ? { id, "aria-labelledby": `${id}-label ${id}` } : {});
+
 /** Label, control, help and error in one consistent stack. */
 export function Field({
   label,
@@ -33,7 +36,7 @@ export function Field({
   return (
     <div className={clsx("grid content-start gap-1.5", className)}>
       <div className="flex min-h-5 items-center justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium">
+        <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
           {label}
           {optional && <span className="font-normal text-dim"> (optional)</span>}
         </label>
@@ -153,7 +156,7 @@ export function Segmented({
           value={option.value}
           title={option.icon ? option.label : undefined}
           aria-label={option.icon ? option.label : undefined}
-          className="flex min-h-8 min-w-0 flex-1 items-center justify-center rounded-[5px] px-2 text-center text-sm leading-tight font-medium text-dim transition-colors hover:text-ink data-[state=on]:bg-panel data-[state=on]:text-ink data-[state=on]:shadow-[0_0_0_1px_var(--line-strong)]"
+          className="flex min-h-8 min-w-0 flex-auto items-center justify-center rounded-[5px] px-2.5 text-center text-sm leading-tight font-medium text-dim transition-colors hover:text-ink data-[state=on]:bg-panel data-[state=on]:text-ink data-[state=on]:shadow-[0_0_0_1px_var(--line-strong)]"
         >
           {option.icon ?? option.label}
         </ToggleGroup.Item>

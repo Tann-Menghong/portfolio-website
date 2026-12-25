@@ -151,11 +151,11 @@ export function Tags({ tags, limit = 3 }: { tags: string[]; limit?: number }) {
   );
 }
 
-/** Dates read the same on the server and in every visitor's browser. */
-export function DateText({ iso, language, style = "medium" }: { iso: string; language: string; style?: "medium" | "long" }) {
+/** Dates follow the site's own language and time zone, so every visitor sees the same day. */
+export function DateText({ iso, seo, style = "medium" }: { iso: string; seo: { language: string; timeZone: string }; style?: "medium" | "long" }) {
   let text: string;
   try {
-    text = new Intl.DateTimeFormat(language || "en", { dateStyle: style, timeZone: "UTC" }).format(new Date(iso));
+    text = new Intl.DateTimeFormat(seo.language || "en", { dateStyle: style, timeZone: seo.timeZone || "UTC" }).format(new Date(iso));
   } catch {
     text = iso.slice(0, 10);
   }

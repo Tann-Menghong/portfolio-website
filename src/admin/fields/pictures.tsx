@@ -6,7 +6,7 @@ import { useState, type DragEvent } from "react";
 import { useMediaPicker, type Accept } from "@/admin/media/shared";
 import { uploadMedia } from "@/admin/media/store";
 import { Button, IconButton } from "@/admin/ui/button";
-import { Input } from "@/admin/ui/form";
+import { Input, labelledButton } from "@/admin/ui/form";
 import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
 import type { ImageValue } from "@/lib/content/values";
 import { thumbnail } from "@/lib/images";
@@ -55,7 +55,7 @@ export function ImageInput({ value, onChange, id }: { value: ImageValue; onChang
     return (
       <button
         type="button"
-        id={id}
+        {...labelledButton(id)}
         onClick={choose}
         {...drop.handlers}
         className={clsx(
@@ -115,13 +115,13 @@ export function FileInput({
       <a href={value} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm hover:underline">
         {decodeURIComponent(value.split("/").pop() ?? value)}
       </a>
-      <Button size="sm" variant="ghost" id={id} onClick={choose}>
+      <Button size="sm" variant="ghost" {...labelledButton(id)} onClick={choose}>
         Replace
       </Button>
       <IconButton icon={X} label="Remove file" onClick={() => onChange("", "")} />
     </div>
   ) : (
-    <Button id={id} icon={Plus} onClick={choose} className="justify-self-start">
+    <Button {...labelledButton(id)} icon={Plus} onClick={choose} className="justify-self-start">
       {accept === "font" ? "Choose a font file" : "Choose a file"}
     </Button>
   );

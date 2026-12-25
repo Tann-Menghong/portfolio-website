@@ -13,7 +13,7 @@ import { asOwner, Problem, type Result } from "@/server/auth";
 import { cleanSections } from "@/server/clean";
 import { getSite } from "@/server/content";
 import { listVersions, readVersion, remember } from "@/server/history";
-import { claimSlug, freeSlug, keepOldAddress, reclaimAddress, refreshSite } from "@/server/publish";
+import { addressBeforeHome, claimSlug, freeSlug, keepOldAddress, reclaimAddress, refreshSite, swapHomeAddresses } from "@/server/publish";
 
 export type PageDraft = {
   title: string;
@@ -167,12 +167,12 @@ export async function makeHomePage(id: string): Promise<Result> {
     const db = await getDb();
     const now = new Date();
     const [home] = await db.select().from(pages).where(eq(pages.slug, ""));
-    const moved = home ? await freeSlug(pages, cleanPath(home.title), home.id) : "";
+    const moved = home ? await freeSlug(pages, (await addressBeforeHome()) || cleanPath(home.title), home.id) : "";
     await db.batch([
       db.update(pages).set({ slug: moved, updatedAt: now }).where(eq(pages.slug, "")),
       db.update(pages).set({ slug: "", status: "published", updatedAt: now }).where(eq(pages.id, id)),
     ]);
-    await keepOldAddress(`/${page.slug}`, "/");
+    await swapHomeAddresses(moved, page.slug);
     refreshSite();
     return null;
   });
@@ -238,16 +238,20 @@ export async function getDesignVersion(versionId: string): Promise<Result<Design
   });
 }
 
-/** Adds a link to the main menu, offered after a page is published. */
-export async function addToMenu(pageId: string): Promise<Result> {
+export async function showInMenu(pageId: string, show: boolean): Promise<Result> {
   return asOwner(async () => {
     const page = await findPage(pageId);
-    const site = await getSite();
+    const { header } = await getSite();
     const href = `/${page.slug}`;
-    if (site.header.links.some((l) => l.href === href)) return null;
-    const value = { ...site.header, links: [...site.header.links, { id: newId(), label: page.title, href, newTab: false }] };
+    const others = header.links.filter((link) => link.href !== href);
+    const links = show ? [...others, { id: newId(), label: page.title, href, newTab: false }] : others;
     const db = await getDb();
-    await db.update(settings).set({ value, updatedAt: new Date() }).where(eq(settings.key, "header"));
+    const now = new Date();
+    const value = { ...header, links };
+    await db
+      .insert(settings)
+      .values({ key: "header", value, updatedAt: now })
+      .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: now } });
     refreshSite();
     return null;
   });

@@ -1,36 +1,52 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { posts, projects, settings } from "@/db/schema";
 import { LABELS, SITE_SCHEMAS, type LabelKey, type Site } from "@/lib/content/site";
+import { isTimeZone, safeHref, truncate } from "@/lib/text";
 import { asOwner, Problem, type Result } from "@/server/auth";
 import { getSite } from "@/server/content";
 import { emailConfigured, notificationAddress, sendTestEmail } from "@/server/email";
 import { refreshSite } from "@/server/publish";
 
-type Editable = Pick<Site, "identity" | "labels" | "seo" | "advanced">;
+export type Editable = Pick<Site, "identity" | "labels" | "seo" | "advanced">;
+export type SettingsChange = { [Group in keyof Editable]?: Partial<Editable[Group]> };
 
-/** Saves the given groups of settings and returns them as stored, tidied up. */
-export async function saveSettings(changes: Partial<Editable>): Promise<Result<Partial<Editable>>> {
+/**
+ * Applies the given changes on top of what is stored and returns the affected
+ * groups as they are now, tidied up.
+ */
+export async function saveSettings(changes: SettingsChange): Promise<Result<Partial<Editable>>> {
   return asOwner(async () => {
+    const site = await getSite();
     const values: Partial<Record<keyof Editable, unknown>> = {};
     if (changes.identity) {
-      const identity = SITE_SCHEMAS.identity.parse(changes.identity);
+      const identity = SITE_SCHEMAS.identity.parse({ ...site.identity, ...changes.identity });
       if (!identity.name.trim()) throw new Problem("Your name can’t be empty. It’s used all over the site.");
-      values.identity = { ...identity, name: identity.name.trim().slice(0, 80) };
+      values.identity = {
+        ...identity,
+        name: identity.name.trim().slice(0, 80),
+        email: cleanEmail(identity.email),
+        // Rows left empty are dropped.
+        socials: identity.socials.map((link) => ({ ...link, url: safeHref(link.url) })).filter((link) => link.url),
+      };
     }
     if (changes.labels) {
       // Only wording that differs is stored, so later improvements to the defaults still arrive.
       values.labels = Object.fromEntries(
-        Object.entries(SITE_SCHEMAS.labels.parse(changes.labels)).filter(([key, value]) => value !== LABELS[key as LabelKey][1]),
+        Object.entries(SITE_SCHEMAS.labels.parse({ ...site.labels, ...changes.labels })).filter(([key, value]) => value !== LABELS[key as LabelKey][1]),
       );
     }
     if (changes.seo) {
-      const seo = SITE_SCHEMAS.seo.parse(changes.seo);
-      values.seo = { ...seo, siteUrl: cleanSiteUrl(seo.siteUrl), language: cleanLanguage(seo.language) };
+      const seo = SITE_SCHEMAS.seo.parse({ ...site.seo, ...changes.seo });
+      values.seo = { ...seo, siteUrl: cleanSiteUrl(seo.siteUrl), language: cleanLanguage(seo.language), timeZone: isTimeZone(seo.timeZone) ? seo.timeZone : "" };
     }
-    if (changes.advanced) values.advanced = SITE_SCHEMAS.advanced.parse(changes.advanced);
+    if (changes.advanced) {
+      const advanced = SITE_SCHEMAS.advanced.parse({ ...site.advanced, ...changes.advanced });
+      values.advanced = { ...advanced, notifyEmail: cleanEmail(advanced.notifyEmail) };
+    }
 
     const db = await getDb();
     const now = new Date();
@@ -45,6 +61,12 @@ export async function saveSettings(changes: Partial<Editable>): Promise<Result<P
       Object.entries(values).map(([key, value]) => [key, SITE_SCHEMAS[key as keyof Editable].parse(value)]),
     ) as Partial<Editable>;
   });
+}
+
+function cleanEmail(input: string): string {
+  const email = input.trim();
+  if (email && !z.email().safeParse(email).success) throw new Problem(`“${truncate(email, 60)}” isn’t a full email address.`);
+  return email;
 }
 
 function cleanSiteUrl(input: string): string {

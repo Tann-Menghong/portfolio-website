@@ -41,7 +41,7 @@ export function Dialog({
               {description && <RadixDialog.Description className="mt-0.5 text-sm text-dim">{description}</RadixDialog.Description>}
             </div>
             <RadixDialog.Close asChild>
-              <IconButton icon={X} label="Close" className="-me-2" />
+              <IconButton icon={X} label="Close" className="-me-2 -mt-1.5" />
             </RadixDialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>

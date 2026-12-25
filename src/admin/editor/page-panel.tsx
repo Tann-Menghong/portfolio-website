@@ -5,7 +5,7 @@ import { Field, Input, Segmented, Switch } from "@/admin/ui/form";
 import { pageSummary } from "@/lib/content/sections";
 import type { Site } from "@/lib/content/site";
 import { newId } from "@/lib/id";
-import { cleanPath } from "@/lib/text";
+import { cleanPath, followsTitle, siteHost } from "@/lib/text";
 import type { PageDraft } from "@/server/actions/pages";
 import type { Doc } from "./state";
 
@@ -37,7 +37,7 @@ function withSlug(doc: Doc, slug: string): Doc {
 function withTitle(doc: Doc, title: string): Doc {
   const { page } = doc;
   // Until a page is public, its address simply follows its name.
-  const follows = page.status === "draft" && page.slug !== "" && page.slug === cleanPath(page.title);
+  const follows = page.status === "draft" && followsTitle(page.slug, page.title, cleanPath);
   const next = follows && cleanPath(title) ? withSlug(doc, cleanPath(title)) : doc;
   return { ...next, page: { ...next.page, title } };
 }
@@ -88,7 +88,7 @@ export function PagePanel({ doc, onUpdate, site }: { doc: Doc; onUpdate: Update;
           title: home ? siteTitle : `${page.title || "Untitled"} – ${name}`,
           description: home ? site.seo.description || summary : summary || site.seo.description,
         }}
-        address={`${(site.seo.siteUrl || "your-site.com").replace(/^https?:\/\//, "")}${home ? "" : `/${page.slug}`}`}
+        address={`${siteHost(site.seo.siteUrl)}${home ? "" : `/${page.slug}`}`}
       />
     </div>
   );

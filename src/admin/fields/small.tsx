@@ -5,7 +5,7 @@ import { Search, X } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { useLibrary } from "@/admin/library";
 import { IconButton } from "@/admin/ui/button";
-import { Input } from "@/admin/ui/form";
+import { Input, labelledButton } from "@/admin/ui/form";
 import { Popover } from "@/admin/ui/overlay";
 import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
 import { Icon, ICONS } from "@/site/ui/icon";
@@ -93,7 +93,7 @@ export function IconInput({ value, onChange, id }: { value: string; onChange: (i
       onOpenChange={setOpen}
       className="w-72"
       trigger={
-        <button type="button" id={id} className="control flex items-center gap-2.5 text-start">
+        <button type="button" {...labelledButton(id)} className="control flex items-center gap-2.5 text-start">
           {value ? <Icon name={value} size={18} /> : null}
           <span className={value ? "capitalize" : "text-dim"}>{value || "None"}</span>
         </button>

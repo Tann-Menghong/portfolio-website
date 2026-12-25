@@ -123,6 +123,20 @@ export async function findUses(id: string): Promise<{ label: string; href: strin
   ];
 }
 
+/** How many of these files still appear somewhere. */
+export async function countUsed(ids: string[]): Promise<number> {
+  const db = await getDb();
+  const content = JSON.stringify(
+    await db.batch([
+      db.select({ sections: pages.sections, seo: pages.seo }).from(pages),
+      db.select({ cover: projects.cover, gallery: projects.gallery, body: projects.body, seo: projects.seo }).from(projects),
+      db.select({ cover: posts.cover, body: posts.body, seo: posts.seo }).from(posts),
+      db.select({ value: settings.value }).from(settings),
+    ]),
+  );
+  return ids.filter((id) => content.includes(`/media/${id}/`)).length;
+}
+
 export async function removeMedia(ids: string[]): Promise<void> {
   if (!ids.length) return;
   const db = await getDb();

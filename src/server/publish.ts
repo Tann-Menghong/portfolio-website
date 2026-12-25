@@ -89,6 +89,28 @@ export async function reclaimAddress(path: string): Promise<void> {
   await writeRedirects(redirects);
 }
 
+/**
+ * While a page is the home page, its own address leads to `/`. That is also how
+ * it gets the same address back when another page takes over.
+ */
+export async function addressBeforeHome(): Promise<string | null> {
+  const old = Object.entries(await readRedirects()).findLast(([, target]) => target === "/");
+  return old ? old[0].slice(1) : null;
+}
+
+/** After the home page moved to `outgoing`, making room for the page that lived at `incoming`. */
+export async function swapHomeAddresses(outgoing: string, incoming: string): Promise<void> {
+  const redirects = await readRedirects();
+  for (const [old, target] of Object.entries(redirects)) {
+    if (target === "/") redirects[old] = `/${outgoing}`;
+    else if (target === `/${incoming}`) redirects[old] = "/";
+  }
+  delete redirects[`/${outgoing}`];
+  delete redirects[`/${incoming}`];
+  redirects[`/${incoming}`] = "/";
+  await writeRedirects(redirects);
+}
+
 async function writeRedirects(redirects: Record<string, string>): Promise<void> {
   const db = await getDb();
   const row = { key: REDIRECTS, value: redirects, updatedAt: new Date() };

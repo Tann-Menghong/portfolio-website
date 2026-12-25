@@ -24,11 +24,13 @@ function full(date: Date): string {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) }).format(date);
 }
 
+const exactly = (date: Date) => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(date);
+
 /** A date in the reader's own time zone: “2 hours ago”, then “Mar 4” once it's older. */
-export function When({ at }: { at: number | string }) {
+export function When({ at, exact = false }: { at: number | string; exact?: boolean }) {
   const date = new Date(at);
   // The server doesn't know the reader's time zone, so it leaves the calendar date.
-  const text = useSyncExternalStore(never, () => relative(date), () => date.toISOString().slice(0, 10));
+  const text = useSyncExternalStore(never, () => (exact ? exactly(date) : relative(date)), () => date.toISOString().slice(0, 10));
   return (
     <time dateTime={date.toISOString()} title={date.toISOString().replace("T", " ").slice(0, 16) + " UTC"}>
       {text}

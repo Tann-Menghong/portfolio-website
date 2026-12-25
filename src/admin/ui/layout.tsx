@@ -22,7 +22,7 @@ export function Panel({ title, action, children, className, flush }: { title?: s
           {action}
         </div>
       )}
-      <div className={flush ? undefined : "p-5"}>{children}</div>
+      <div className={flush ? undefined : clsx("p-5", title && "pt-3")}>{children}</div>
     </section>
   );
 }

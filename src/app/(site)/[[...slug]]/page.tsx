@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { pageSummary, parseSections } from "@/lib/content/sections";
+import { RESUME_PATH } from "@/lib/content/site";
 import { slugFrom } from "@/lib/text";
 import { getPageBySlug, getSite } from "@/server/content";
 import { getContext } from "@/server/context";
@@ -32,7 +33,7 @@ export default async function SitePage({ params }: Props) {
   const slug = slugFrom((await params).slug);
   const [ctx, page] = await Promise.all([getContext(), getPageBySlug(slug)]);
   if (!page) {
-    const moved = await movedTo(`/${slug}`);
+    const moved = (await movedTo(`/${slug}`)) || (`/${slug}` === RESUME_PATH && ctx.site.identity.resume);
     if (moved) redirect(moved);
     notFound();
   }

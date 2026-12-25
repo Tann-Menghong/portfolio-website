@@ -12,7 +12,7 @@ const SESSION_COOKIE = "portfolio_session";
 export const HINT_COOKIE = "portfolio_owner";
 const SESSION_DAYS = 30;
 
-export type Owner = { id: string; name: string; email: string; sessionId: string };
+export type Owner = { id: string; email: string; sessionId: string };
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -28,7 +28,7 @@ export const getOwner = cache(async (): Promise<Owner | null> => {
   if (!token) return null;
   const db = await getDb();
   const [row] = await db
-    .select({ id: users.id, name: users.name, email: users.email, sessionId: sessions.id })
+    .select({ id: users.id, email: users.email, sessionId: sessions.id })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.id, sha256(token)), gt(sessions.expiresAt, new Date())))

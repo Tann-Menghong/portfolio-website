@@ -23,10 +23,10 @@ export default async function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview">
-        <Link href="/admin/posts/new" className={buttonClass()}>
+        <Link href="/admin/posts?new" className={buttonClass()}>
           <Plus size={16} aria-hidden /> Post
         </Link>
-        <Link href="/admin/projects/new" className={buttonClass({ variant: "primary" })}>
+        <Link href="/admin/projects?new" className={buttonClass({ variant: "primary" })}>
           <Plus size={16} aria-hidden /> Project
         </Link>
       </PageHeader>
@@ -73,7 +73,7 @@ export default async function OverviewPage() {
             <p className="max-w-prose text-dim">
               {site.advanced.trackViews
                 ? "Nobody has visited yet. Your own visits aren’t counted while you’re signed in."
-                : "Counting is switched off. You can turn it on in Settings, under Custom code and privacy."}
+                : "Counting is switched off. You can turn it on in Settings, under Code and privacy."}
             </p>
           )}
         </Panel>

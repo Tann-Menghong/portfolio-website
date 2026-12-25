@@ -9,7 +9,6 @@ const updatedAt = () => integer("updated_at", { mode: "timestamp_ms" }).notNull(
 
 export const users = sqliteTable("users", {
   id: id(),
-  name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   createdAt: createdAt(),

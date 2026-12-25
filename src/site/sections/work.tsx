@@ -8,7 +8,7 @@ import { Arrow, Icon } from "../ui/icon";
 import { Cover, cx, DateText, Lines, SmartLink, Tags, TextLink } from "../ui/parts";
 import { Empty, SectionHead, type SectionViewProps } from "./shared";
 
-function chooseProjects(props: SectionProps<"projects">, all: ProjectCard[]): ProjectCard[] {
+export function chooseProjects(props: SectionProps<"projects">, all: ProjectCard[]): ProjectCard[] {
   let list = all;
   if (props.source === "featured") list = all.filter((p) => p.featured);
   if (props.source === "tag") list = all.filter((p) => !props.tag || p.tags.includes(props.tag));
@@ -73,7 +73,7 @@ function PostRow({ post, ctx, excerpt }: { post: PostCard; ctx: RenderContext; e
   const { labels, seo } = ctx.site;
   return (
     <article className="post-row">
-      <DateText iso={post.date} language={seo.language} />
+      <DateText iso={post.date} seo={seo} />
       <div>
         <h3>
           <SmartLink href={postHref(post.slug)} className="cover-link">
@@ -101,7 +101,7 @@ function PostTile({ post, ctx, excerpt }: { post: PostCard; ctx: RenderContext; 
         </h3>
         {excerpt && post.excerpt && <p>{post.excerpt}</p>}
         <div className="meta">
-          <DateText iso={post.date} language={seo.language} />
+          <DateText iso={post.date} seo={seo} />
           <span>{fillIn(labels.readTime, { n: post.minutes })}</span>
         </div>
       </div>
@@ -122,9 +122,13 @@ export function PostList({ posts, ctx, layout, excerpt }: { posts: PostCard[]; c
   );
 }
 
+export function choosePosts(props: SectionProps<"posts">, all: PostCard[]): PostCard[] {
+  const matching = all.filter((post) => !props.tag || post.tags.includes(props.tag));
+  return props.limit ? matching.slice(0, props.limit) : matching;
+}
+
 export function Posts({ props, ctx, as }: SectionViewProps<SectionProps<"posts">>) {
-  const matching = ctx.catalog.posts.filter((post) => !props.tag || post.tags.includes(props.tag));
-  const posts = props.limit ? matching.slice(0, props.limit) : matching;
+  const posts = choosePosts(props, ctx.catalog.posts);
   return (
     <>
       <SectionHead heading={props.heading} intro={props.intro} link={props.link} ctx={ctx} as={as} />

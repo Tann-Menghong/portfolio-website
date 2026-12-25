@@ -25,6 +25,14 @@
   --good-soft: #e2f4ea;
   --chart: #2b4bf2;
   --shade: rgb(17 22 38 / 0.42);
+  /* Height of the bar at the top on small screens, for anything that sticks below it. */
+  --shell: 3.375rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --shell: 0px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

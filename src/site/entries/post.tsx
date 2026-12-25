@@ -32,7 +32,7 @@ export function PostView({
         <h1 className="display">{post.title}</h1>
         {post.excerpt && <p className="lead">{post.excerpt}</p>}
         <div className="meta">
-          <DateText iso={post.publishedAt.toISOString()} language={seo.language} style="long" />
+          <DateText iso={post.publishedAt.toISOString()} seo={seo} style="long" />
           <span>{fillIn(labels.readTime, { n: minutes })}</span>
           <Tags tags={post.tags} limit={6} />
         </div>

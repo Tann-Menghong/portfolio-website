@@ -9,7 +9,7 @@ import { Gallery, Video } from "./media";
 import { Hero } from "./opening";
 import { Logos, Stats, Testimonials } from "./proof";
 import type { SectionViewProps } from "./shared";
-import { Posts, Projects, Services } from "./work";
+import { choosePosts, chooseProjects, Posts, Projects, Services } from "./work";
 
 const VIEWS = {
   hero: Hero,
@@ -57,16 +57,30 @@ const SectionBlock = memo(function SectionBlock({ section, ctx, first }: { secti
 });
 
 /** Sections with nothing to show yet stay visible while editing, but visitors never see them. */
-function hasContent(section: Section): boolean {
-  if (section.type === "gallery") return section.props.images.some((entry) => entry.image);
-  if (section.type === "video") return embedFor(section.props.url) !== null;
-  return true;
+function isEmpty(section: Section, ctx: RenderContext, opensPage: boolean): boolean {
+  switch (section.type) {
+    case "gallery":
+      return !section.props.images.some((entry) => entry.image);
+    case "video":
+      return embedFor(section.props.url) === null;
+    // A page that is about your projects or posts says so even before the first one.
+    case "projects":
+      return !opensPage && !chooseProjects(section.props, ctx.catalog.projects).length;
+    case "posts":
+      return !opensPage && !choosePosts(section.props, ctx.catalog.posts).length;
+    default:
+      return false;
+  }
 }
 
+/** The first section with a heading of its own. Dividers and raw HTML don't have one. */
+const firstTitled = (sections: Section[]) => sections.find((s) => s.type !== "divider" && s.type !== "html")?.id;
+
 export function PageSections({ sections, ctx }: { sections: Section[]; ctx: RenderContext }) {
-  const visible = sections.filter((s) => !s.hidden && (ctx.preview || hasContent(s)));
-  // Dividers and raw HTML have no heading of their own, so they don't use up the h1.
-  const lead = visible.find((s) => s.type !== "divider" && s.type !== "html")?.id;
+  const open = sections.filter((s) => !s.hidden);
+  const opening = firstTitled(open);
+  const visible = ctx.preview ? open : open.filter((s) => !isEmpty(s, ctx, s.id === opening));
+  const lead = firstTitled(visible);
   return visible.map((section) => (
     <SectionBlock key={section.id} section={section} ctx={ctx} first={section.id === lead} />
   ));

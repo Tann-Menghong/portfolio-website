@@ -1,0 +1,39 @@
+import clsx from "clsx";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+/** The frame around a list of rows. */
+export const rowsClass = "divide-y rounded-panel border bg-panel";
+/** For the `<li>` around a row, so corners stay round while hovering and dragging. */
+export const rowItemClass = "bg-panel first:rounded-t-panel last:rounded-b-panel";
+
+/** One thing in a list. The whole row opens it; buttons inside keep working. */
+export function Row({
+  href,
+  title,
+  note,
+  handle,
+  picture,
+  children,
+}: {
+  href: string;
+  title: string;
+  note?: ReactNode;
+  handle?: ReactNode;
+  picture?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={clsx("relative flex min-h-16 items-center gap-3 rounded-[inherit] py-2.5 pe-2 hover:bg-sunken/60", handle ? "ps-1.5" : "ps-4")}>
+      {handle && <span className="relative z-1">{handle}</span>}
+      {picture && <span className="relative h-11 w-16 shrink-0 overflow-hidden rounded-[5px] bg-sunken [&>*]:absolute [&>*]:inset-0 [&>*]:size-full [&>*]:object-cover">{picture}</span>}
+      <span className="min-w-0 flex-1">
+        <Link href={href} className="block truncate font-medium after:absolute after:inset-0 after:rounded-[inherit] after:content-['']">
+          {title}
+        </Link>
+        {note && <span className="block truncate text-sm text-dim">{note}</span>}
+      </span>
+      <span className="relative z-1 flex shrink-0 items-center gap-1.5">{children}</span>
+    </div>
+  );
+}

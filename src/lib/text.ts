@@ -18,6 +18,12 @@ export function cleanPath(input: string): string {
   return input.split("/").map(slugify).filter(Boolean).join("/");
 }
 
+/** True while an address is just the title it was made from, numbered or not, rather than something typed. */
+export function followsTitle(slug: string, title: string, make: (title: string) => string = slugify): boolean {
+  const base = make(title);
+  return Boolean(base) && (slug === base || (slug.startsWith(`${base}-`) && /^\d+$/.test(slug.slice(base.length + 1))));
+}
+
 export function stripHtml(html: string): string {
   return html
     .replace(/<(\/p|\/h\d|\/li|br\s*\/?)>/gi, " ")
@@ -74,3 +80,14 @@ export function slugFrom(segments: string | string[] | undefined): string {
 export function textDirection(language: string): "rtl" | undefined {
   return /^(ar|ckb|dv|fa|he|ps|sd|ur|yi)\b/i.test(language) ? "rtl" : undefined;
 }
+
+export function isTimeZone(name: string): boolean {
+  try {
+    return Boolean(name && new Intl.DateTimeFormat("en", { timeZone: name }));
+  } catch {
+    return false;
+  }
+}
+
+/** The site's address as people read it aloud, for previews in the admin. */
+export const siteHost = (siteUrl: string) => siteUrl.replace(/^https?:\/\//, "") || "your-site.com";
