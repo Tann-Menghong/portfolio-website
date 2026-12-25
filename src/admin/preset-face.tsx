@@ -9,8 +9,11 @@ export const PRESET_FONT_CSS = [...new Set(PRESETS.map((preset) => fontFaces(pre
 export function PresetFace({ preset }: { preset: Preset }) {
   const colors = mainPalette(preset.theme);
   return (
-    <span className="block px-2.5 pt-1.5 pb-2 text-start text-sm" style={{ background: colors.bg, color: colors.text }}>
-      <span className="block truncate" style={{ fontFamily: fontStack(preset.theme.headingFont), fontWeight: preset.theme.headingWeight }}>
+    <span className="@container block px-2.5 pt-1.5 pb-2 text-start text-sm" style={{ background: colors.bg, color: colors.text }}>
+      <span
+        className="block truncate text-[length:min(0.875rem,14.5cqi)]"
+        style={{ fontFamily: fontStack(preset.theme.headingFont), fontWeight: preset.theme.headingWeight }}
+      >
         {preset.name}
       </span>
       <span className="mt-1.5 flex h-2.5">

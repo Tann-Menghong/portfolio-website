@@ -1,0 +1,29 @@
+# Runs the site on a server with HTTPS:
+#   DOMAIN=portfolio.example.com docker compose up -d --build
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/app/data
+
+  # Gets a certificate for the domain and keeps it renewed.
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - site
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN to the address of your site} --to site:3000
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - certificates:/data
+
+volumes:
+  data:
+  certificates:
