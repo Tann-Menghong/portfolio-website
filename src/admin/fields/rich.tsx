@@ -24,6 +24,14 @@ import { HrefInput } from "./link";
 
 const lowlight = createLowlight(common);
 
+/** The public page colors code in these. Others from the same library work too when typed after ```. */
+const LANGUAGES: [value: string, label: string, ...aliases: string[]][] = [
+  ["plaintext", "Plain text", "text", "txt"], ["bash", "Bash", "sh"], ["c", "C"], ["cpp", "C++"], ["csharp", "C#", "cs"], ["css", "CSS"], ["diff", "Diff"],
+  ["go", "Go"], ["graphql", "GraphQL"], ["html", "HTML", "xml"], ["java", "Java"], ["javascript", "JavaScript", "js", "jsx"], ["json", "JSON"],
+  ["kotlin", "Kotlin", "kt"], ["markdown", "Markdown", "md"], ["php", "PHP"], ["python", "Python", "py"], ["ruby", "Ruby", "rb"], ["rust", "Rust", "rs"],
+  ["scss", "SCSS"], ["sql", "SQL"], ["swift", "Swift"], ["typescript", "TypeScript", "ts", "tsx"], ["yaml", "YAML", "yml"],
+];
+
 /** YouTube and Vimeo players. Other sites are stripped when the text is saved. */
 const Embed = Node.create({
   name: "embed",
@@ -69,7 +77,7 @@ export function RichInput({
         codeBlock: false,
         link: { openOnClick: false, defaultProtocol: "https", HTMLAttributes: { rel: null, target: null } },
       }),
-      CodeBlockLowlight.configure({ lowlight }),
+      CodeBlockLowlight.configure({ lowlight, defaultLanguage: "plaintext" }),
       Image,
       Embed,
       Placeholder.configure({ placeholder }),
@@ -133,6 +141,7 @@ function Toolbar({ editor, compact }: { editor: Editor; compact: boolean }) {
       h2: editor.isActive("heading", { level: 2 }),
       h3: editor.isActive("heading", { level: 3 }),
       codeBlock: editor.isActive("codeBlock"),
+      language: (editor.getAttributes("codeBlock").language as string | undefined) ?? "plaintext",
       bold: editor.isActive("bold"),
       italic: editor.isActive("italic"),
       strike: editor.isActive("strike"),
@@ -146,7 +155,7 @@ function Toolbar({ editor, compact }: { editor: Editor; compact: boolean }) {
   });
   const run = () => editor.chain().focus();
   const block = on.h2 ? "Heading" : on.h3 ? "Subheading" : on.codeBlock ? "Code" : "Paragraph";
-  const divider = <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />;
+  const divider = <span className="mx-0.5 h-5 w-px bg-line max-sm:hidden" aria-hidden="true" />;
 
   async function addImage() {
     const [image] = await pick({ accept: "image" });
@@ -173,6 +182,7 @@ function Toolbar({ editor, compact }: { editor: Editor; compact: boolean }) {
           { label: "Code", icon: CodeXml, onSelect: () => run().setCodeBlock().run() },
         ]}
       />
+      {on.codeBlock && <LanguageSelect value={on.language} onChange={(language) => run().updateAttributes("codeBlock", { language }).run()} />}
       {divider}
       <IconButton icon={Bold} label="Bold" aria-pressed={on.bold} onClick={() => run().toggleBold().run()} />
       <IconButton icon={Italic} label="Italic" aria-pressed={on.italic} onClick={() => run().toggleItalic().run()} />
@@ -188,12 +198,31 @@ function Toolbar({ editor, compact }: { editor: Editor; compact: boolean }) {
       {!compact && <VideoButton editor={editor} />}
       {!compact && <IconButton icon={Minus} label="Dividing line" onClick={() => run().setHorizontalRule().run()} />}
       {!compact && (
-        <span className="ms-auto flex">
+        <span className="flex sm:ms-auto">
           <IconButton icon={Undo2} label="Undo" disabled={!on.undo} onClick={() => run().undo().run()} />
           <IconButton icon={Redo2} label="Redo" disabled={!on.redo} onClick={() => run().redo().run()} />
         </span>
       )}
     </div>
+  );
+}
+
+function LanguageSelect({ value, onChange }: { value: string; onChange: (language: string) => void }) {
+  const known = LANGUAGES.find(([name, , ...aliases]) => name === value || aliases.includes(value))?.[0];
+  return (
+    <select
+      aria-label="Language of the code"
+      value={known ?? value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-9 max-w-32 rounded-control bg-transparent px-1.5 text-sm font-medium hover:bg-sunken"
+    >
+      {!known && <option value={value}>{value}</option>}
+      {LANGUAGES.map(([name, label]) => (
+        <option key={name} value={name}>
+          {label}
+        </option>
+      ))}
+    </select>
   );
 }
 

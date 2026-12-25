@@ -47,10 +47,10 @@ export function PageList({ pages, startNew }: { pages: PageRow[]; startNew: bool
                 href={`/admin/editor/${row.id}`}
                 title={row.title}
                 note={`/${row.slug}`}
+                badges={
+                  home ? <Badge tone="brand">Home</Badge> : !isPublic ? <Badge>Draft</Badge> : !row.inMenu ? <Badge>Not in menu</Badge> : null
+                }
               >
-                {home && <Badge tone="brand">Home</Badge>}
-                {!isPublic && <Badge>Draft</Badge>}
-                {isPublic && !home && !row.inMenu && <Badge>Not in menu</Badge>}
                 <span className="w-24 text-end text-sm text-dim max-sm:hidden">
                   <When at={row.updatedAt} />
                 </span>

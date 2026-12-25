@@ -25,19 +25,29 @@ function groundFor(tone: Tone, p: Palette): string {
   }
 }
 
+/** Cards are tinted toward the text, or away from it where the text has no contrast to spare. */
+function surfaceOn(bg: string, text: string): string {
+  const toward = mix(bg, text, 0.055);
+  if (contrast(text, toward) >= 5) return toward;
+  return mix(bg, luminance(text) > luminance(bg) ? "#000000" : "#ffffff", 0.08);
+}
+
 export function toneTokens(tone: Tone, p: Palette) {
   const bg = groundFor(tone, p);
   const text = readableOn(bg, [p.text, p.bg], 5);
+  const surface = surfaceOn(bg, text);
   const accent = [p.accent, p.highlight, p.support].find((c) => contrast(c, bg) >= 3) ?? text;
+  // Words sit on the page and on cards alike, so they're matched to whichever is harder to read on.
+  const hardest = contrast(text, surface) < contrast(text, bg) ? surface : bg;
   return {
     bg,
     text,
-    muted: softened(text, bg, 0.36, 4.7),
+    muted: softened(text, hardest, 0.36, 4.55),
     line: mix(bg, text, 0.17),
-    surface: mix(bg, text, 0.055),
+    surface,
     accent,
     "on-accent": readableOn(accent, [p.bg, p.text], 4.5),
-    link: ensureContrast(accent, bg, text, 4.6),
+    link: ensureContrast(accent, hardest, text, 4.55),
   };
 }
 

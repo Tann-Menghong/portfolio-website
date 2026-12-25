@@ -7,6 +7,10 @@ import { newId } from "@/lib/id";
  * falls back to a sensible default instead of taking the page down.
  */
 
+/** The value if it's a plain object, otherwise an empty one. */
+export const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+
 export const str = (fallback = "") => z.string().catch(fallback);
 export const bool = (fallback: boolean) => z.boolean().catch(fallback);
 export const num = (min: number, max: number, fallback: number) =>

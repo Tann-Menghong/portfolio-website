@@ -58,7 +58,7 @@ function Nav({ unread, onNavigate }: { unread: number; onNavigate?: () => void }
 function Sidebar({ name, email, unread, tile, onNavigate }: ShellProps & { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-3">
-      <Link href="/" className="group flex items-center gap-3 rounded-control p-2 hover:bg-sunken">
+      <Link href="/" prefetch={false} target="_blank" className="group flex items-center gap-3 rounded-control p-2 hover:bg-sunken">
         {tile}
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{name}</span>

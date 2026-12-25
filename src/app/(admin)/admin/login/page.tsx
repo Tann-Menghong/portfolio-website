@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
       <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
       <p className="mt-2 text-dim">
         To edit{" "}
-        <Link href="/" className="text-ink underline decoration-line-strong underline-offset-4">
+        <Link href="/" prefetch={false} className="text-ink underline decoration-line-strong underline-offset-4">
           {identity.name}’s site
         </Link>
         .

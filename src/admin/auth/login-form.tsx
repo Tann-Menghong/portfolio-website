@@ -34,7 +34,7 @@ export function LoginForm({ next }: { next: string }) {
         <summary className="w-fit underline decoration-line-strong underline-offset-4 hover:text-ink">Forgot your password?</summary>
         <p className="mt-2">
           On the computer or server that runs this site, open a terminal in its folder and run{" "}
-          <code className="rounded bg-sunken px-1.5 py-0.5 font-mono text-xs text-ink">npm run admin:reset</code>. It lets you choose a new one.
+          <code className="rounded bg-sunken px-1.5 py-0.5 font-mono text-xs text-ink">npm run admin:reset</code>. It gives you a new one.
         </p>
       </details>
     </form>

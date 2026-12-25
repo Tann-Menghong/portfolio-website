@@ -19,8 +19,9 @@ export function cleanRich(html: string): string {
       iframe: ["src", "width", "height", "allow", "allowfullscreen"],
       div: ["data-youtube-video"],
       ol: ["start"],
-      code: [{ name: "class", multiple: false, values: Object.keys(common).map((name) => `language-${name}`) }],
     },
+    // Names the language of a code block.
+    allowedClasses: { code: ["language-*"] },
     allowedSchemes: ["http", "https", "mailto", "tel"],
     allowedSchemesByTag: { img: ["http", "https"], iframe: ["https"] },
     allowProtocolRelative: false,

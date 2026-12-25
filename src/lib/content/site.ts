@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { themeSchema } from "@/lib/theme/schema";
-import { bool, id, imageValue, listOf, oneOf, str } from "./values";
+import { asRecord, bool, id, imageValue, listOf, oneOf, str } from "./values";
 
 /** Everything that applies to the whole site rather than to one page. */
 
@@ -170,10 +170,7 @@ export type Site = { [K in SiteKey]: z.output<(typeof SITE_SCHEMAS)[K]> };
 export type Design = Pick<Site, "theme" | "header" | "footer">;
 
 export function parseSite(stored: Partial<Record<string, unknown>>): Site {
-  const read = <K extends SiteKey>(key: K) => {
-    const value = stored[key];
-    return SITE_SCHEMAS[key].parse(value && typeof value === "object" ? value : {}) as Site[K];
-  };
+  const read = <K extends SiteKey>(key: K) => SITE_SCHEMAS[key].parse(asRecord(stored[key])) as Site[K];
   return {
     identity: read("identity"),
     theme: read("theme"),

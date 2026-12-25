@@ -5,11 +5,10 @@ import { getDb } from "@/db";
 import { media, mediaFiles, pages, posts, projects, revisions, settings } from "@/db/schema";
 import { postDraft, projectDraft } from "@/lib/content/entries";
 import { SITE_SCHEMAS, type SiteKey } from "@/lib/content/site";
-import { bool, seoValue, str, type RawSection } from "@/lib/content/values";
+import { asRecord, bool, seoValue, str, type RawSection } from "@/lib/content/values";
 import { cleanPath } from "@/lib/text";
 import { BACKUP_FORMAT } from "@/lib/backup";
 import { FILE_TYPES } from "@/lib/media";
-
 import { Problem } from "./auth";
 import { cleanSections } from "./clean";
 import { cleanRich } from "./rich";
@@ -138,7 +137,7 @@ export async function restoreContent(input: unknown): Promise<{ pages: number; p
   const values = content.settings.flatMap(({ key, value }): { key: string; value: unknown; updatedAt: Date }[] => {
     if (key === "redirects") return [{ key, value: z.record(z.string(), z.string()).catch({}).parse(value), updatedAt: now }];
     if (!isSiteKey(key)) return [];
-    const object = value && typeof value === "object" ? value : {};
+    const object = asRecord(value);
     // Wording is stored as differences only; everything else as complete documents.
     return [{ key, value: key === "labels" ? object : SITE_SCHEMAS[key].parse(object), updatedAt: now }];
   });

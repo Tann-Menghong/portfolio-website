@@ -74,10 +74,16 @@ export function PostList({ posts, startNew }: { posts: PostRow[]; startNew: bool
                     {row.state === "draft" && !row.tags.length && "Not published yet"}
                   </>
                 }
+                badges={
+                  (row.sample || row.state !== "published") && (
+                    <>
+                      {row.sample && <Badge>Sample</Badge>}
+                      {row.state === "draft" && <Badge>Draft</Badge>}
+                      {row.state === "scheduled" && <Badge tone="brand">Scheduled</Badge>}
+                    </>
+                  )
+                }
               >
-                {row.sample && <Badge>Sample</Badge>}
-                {row.state === "draft" && <Badge>Draft</Badge>}
-                {row.state === "scheduled" && <Badge tone="brand">Scheduled</Badge>}
                 <Menu
                   trigger={<IconButton icon={Ellipsis} label={`More for ${row.title}`} />}
                   items={[

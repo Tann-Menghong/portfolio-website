@@ -144,7 +144,7 @@ function Ranking({
             <li key={row.note ?? row.label}>
               <div className="flex items-baseline justify-between gap-4">
                 {row.href ? (
-                  <Link href={row.href} className="truncate hover:underline" title={row.note}>
+                  <Link href={row.href} prefetch={false} className="truncate hover:underline" title={row.note}>
                     {row.label}
                   </Link>
                 ) : (

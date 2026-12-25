@@ -70,9 +70,15 @@ export function ProjectList({ projects, startNew }: { projects: ProjectRow[]; st
                       note={[row.year, ...row.tags].filter(Boolean).join(", ")}
                       handle={<DragHandle {...handle} label={`Move ${row.title}`} />}
                       picture={row.picture}
+                      badges={
+                        (row.sample || !isPublic) && (
+                          <>
+                            {row.sample && <Badge>Sample</Badge>}
+                            {!isPublic && <Badge>Draft</Badge>}
+                          </>
+                        )
+                      }
                     >
-                      {row.sample && <Badge>Sample</Badge>}
-                      {!isPublic && <Badge>Draft</Badge>}
                       <IconButton
                         icon={Star}
                         label={row.featured ? `Stop featuring ${row.title}` : `Feature ${row.title}`}

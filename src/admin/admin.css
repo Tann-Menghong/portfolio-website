@@ -121,6 +121,11 @@
     border-color: var(--line);
   }
 
+  /* Long content wraps or scrolls inside a grid instead of widening the page. */
+  .grid > * {
+    min-width: 0;
+  }
+
   html {
     background: var(--canvas);
     -webkit-tap-highlight-color: transparent;

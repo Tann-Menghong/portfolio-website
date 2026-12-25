@@ -127,7 +127,7 @@ export function Menu({ trigger, items, align = "end" }: { trigger: ReactNode; it
                 {item.href === undefined ? (
                   content
                 ) : (
-                  <Link href={item.href} target={item.newTab ? "_blank" : undefined} aria-current={item.current ? "page" : undefined}>
+                  <Link href={item.href} prefetch={item.newTab ? false : undefined} target={item.newTab ? "_blank" : undefined} aria-current={item.current ? "page" : undefined}>
                     {content}
                   </Link>
                 )}

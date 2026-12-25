@@ -14,6 +14,7 @@ export function Row({
   note,
   handle,
   picture,
+  badges,
   children,
 }: {
   href: string;
@@ -21,6 +22,8 @@ export function Row({
   note?: ReactNode;
   handle?: ReactNode;
   picture?: ReactNode;
+  /** Beside the buttons, or in front of the note where there's no room for that. */
+  badges?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -31,8 +34,12 @@ export function Row({
         <Link href={href} className="block truncate font-medium after:absolute after:inset-0 after:rounded-[inherit] after:content-['']">
           {title}
         </Link>
-        {note && <span className="block truncate text-sm text-dim">{note}</span>}
+        <span className="mt-0.5 flex items-center gap-1.5 text-sm text-dim sm:mt-0">
+          {badges && <span className="flex shrink-0 gap-1.5 sm:hidden">{badges}</span>}
+          <span className="truncate">{note}</span>
+        </span>
       </span>
+      {badges && <span className="flex shrink-0 gap-1.5 max-sm:hidden">{badges}</span>}
       <span className="relative z-1 flex shrink-0 items-center gap-1.5">{children}</span>
     </div>
   );

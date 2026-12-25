@@ -31,7 +31,7 @@ export function useEntry<D extends Basics>({
   const dirty = draft !== stored;
   useUnsaved(dirty);
 
-  function save(change: Partial<D> = {}, { force = false, done }: { force?: boolean; done?: () => void } = {}) {
+  function save(change: Partial<D> = {}, { force = false, done, failed }: { force?: boolean; done?: () => void; failed?: () => void } = {}) {
     const sent = { ...draft, ...change };
     start(async () => {
       try {
@@ -44,7 +44,10 @@ export function useEntry<D extends Basics>({
           // Anything typed while this was on its way stays, and still counts as unsaved.
           setDraft((current) => (current === draft ? next : { ...current, ...change, ...decided }));
           done?.();
-        } else if (result.code === "conflict") {
+          return;
+        }
+        failed?.();
+        if (result.code === "conflict") {
           const mine = await confirm({
             title: "Replace the newer version?",
             body: `${result.error} Saving yours replaces that version for good.`,
@@ -57,6 +60,7 @@ export function useEntry<D extends Basics>({
         }
       } catch (error) {
         unstable_rethrow(error);
+        failed?.();
         toast.error("Couldn’t reach the server, so nothing was saved. Check your connection and try again.");
       }
     });

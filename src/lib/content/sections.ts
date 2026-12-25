@@ -3,6 +3,7 @@ import { newId } from "@/lib/id";
 import { stripHtml, truncate } from "@/lib/text";
 import { options, type Field } from "./fields";
 import {
+  asRecord,
   bool,
   id,
   imageValue,
@@ -702,8 +703,8 @@ export function parseSection(raw: unknown): Section | null {
     id: typeof rawId === "string" && rawId ? rawId : newId(),
     type,
     hidden: hidden === true,
-    props: SECTIONS[type].schema.parse(props && typeof props === "object" ? props : {}),
-    style: sectionStyle.parse(style && typeof style === "object" ? style : {}),
+    props: SECTIONS[type].schema.parse(asRecord(props)),
+    style: sectionStyle.parse(asRecord(style)),
   } as Section;
 }
 

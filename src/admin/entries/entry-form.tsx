@@ -63,8 +63,11 @@ export function EntryForm<D extends Basics>({
   function openPreview() {
     // Browsers only allow a new tab right at the click, so it opens first and fills in after the save.
     const tab = window.open("", "_blank");
-    const show = () => (tab ? tab.location.replace(preview) : router.push(preview));
-    if (dirty) save({}, { done: show });
+    const show = () => {
+      if (!tab) router.push(preview);
+      else if (!tab.closed) tab.location.replace(preview);
+    };
+    if (dirty) save({}, { done: show, failed: () => tab?.close() });
     else show();
   }
 
