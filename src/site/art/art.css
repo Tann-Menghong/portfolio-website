@@ -1,0 +1,53 @@
+/* Tiles and posters. Shared by the public site and the admin, which shows them while you set up. */
+
+.tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.tile svg {
+  /* A hair larger than its tile, so rounding never leaves a thin line at the edge. */
+  width: 101%;
+  max-width: none;
+  height: 101%;
+  fill: currentColor;
+}
+
+.tile-text {
+  font: 700 calc(100cqi / var(--cols, 4) * 0.5) / 1.3 system-ui, sans-serif;
+}
+
+.g-paper { background: var(--art-paper); }
+.g-ink { background: var(--art-ink); }
+.g-accent { background: var(--art-accent); }
+.g-support { background: var(--art-support); }
+.g-highlight { background: var(--art-highlight); }
+.f-paper { color: var(--art-paper); }
+.f-ink { color: var(--art-ink); }
+.f-accent { color: var(--art-accent); }
+.f-support { color: var(--art-support); }
+.f-highlight { color: var(--art-highlight); }
+.r90 { transform: rotate(90deg); }
+.r180 { transform: rotate(180deg); }
+.r270 { transform: rotate(270deg); }
+
+.poster {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  container-type: inline-size;
+}
+
+.strip {
+  display: flex;
+  justify-content: center;
+  height: 100%;
+  overflow: hidden;
+}
+
+.strip .tile {
+  flex: none;
+  height: 100%;
+}

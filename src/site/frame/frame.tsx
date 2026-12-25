@@ -28,7 +28,7 @@ function Logo({ ctx }: { ctx: RenderContext }) {
   const { header, identity } = ctx.site;
   const image = header.logo === "image" ? header.logoImage : null;
   return (
-    <SmartLink href="/" className="logo" data-part="header">
+    <SmartLink href="/" className="logo">
       {image ? (
         <span className="logo-image" style={{ height: header.logoHeight }}>
           <Picture image={{ ...image, alt: image.alt || identity.name }} eager sizes="240px" />

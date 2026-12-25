@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { memo, type ComponentType } from "react";
 import type { Section, SectionType } from "@/lib/content/sections";
 import { embedFor } from "@/lib/embeds";
 import type { RenderContext } from "../context";
@@ -33,7 +33,8 @@ const VIEWS = {
   divider: Divider,
 } satisfies { [T in SectionType]: ComponentType<never> };
 
-export function SectionBlock({ section, ctx, first }: { section: Section; ctx: RenderContext; first: boolean }) {
+/** Memoised so that typing in the editor only redraws the section being changed. */
+const SectionBlock = memo(function SectionBlock({ section, ctx, first }: { section: Section; ctx: RenderContext; first: boolean }) {
   const { style } = section;
   const View = VIEWS[section.type] as ComponentType<SectionViewProps<unknown>>;
   return (
@@ -53,7 +54,7 @@ export function SectionBlock({ section, ctx, first }: { section: Section; ctx: R
       </div>
     </section>
   );
-}
+});
 
 /** Sections with nothing to show yet stay visible while editing, but visitors never see them. */
 function hasContent(section: Section): boolean {

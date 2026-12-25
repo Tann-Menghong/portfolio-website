@@ -1,0 +1,291 @@
+"use client";
+
+import { ChevronDown, Copy, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import clsx from "clsx";
+import { useLibrary } from "@/admin/library";
+import { useMediaPicker } from "@/admin/media/shared";
+import { Button, IconButton } from "@/admin/ui/button";
+import { Field as Row, Input, Segmented, Select, Slider, Switch, Textarea } from "@/admin/ui/form";
+import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
+import type { Field } from "@/lib/content/fields";
+import type { ImageValue, LinkValue } from "@/lib/content/values";
+import { newId } from "@/lib/id";
+import { HrefInput, LinkInput } from "./link";
+import { FileInput, ImageInput } from "./pictures";
+import { RichInput } from "./rich";
+import { IconInput, ProjectsInput, TagsInput } from "./small";
+
+type Values = Record<string, unknown>;
+
+/** Points at one field, and at one item when the field is a list. `at` changes on every click. */
+export type FieldFocus = { field: string; item?: string; at: number };
+
+/** Builds a form from a list of field descriptions. */
+export function FieldForm({
+  fields,
+  value,
+  onChange,
+  focus,
+}: {
+  fields: readonly Field[];
+  value: Values;
+  onChange: (name: string, value: unknown) => void;
+  focus?: FieldFocus | null;
+}) {
+  return (
+    <div className="grid gap-5">
+      {fields.map((field) =>
+        field.when && !field.when(value) ? null : (
+          <Focusable key={field.name} name={field.name} focus={focus}>
+            <Control field={field} value={value[field.name]} onChange={(next) => onChange(field.name, next)} focus={focus?.field === field.name ? focus : null} />
+          </Focusable>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Brings a field into view when its counterpart in the preview is clicked. */
+function Focusable({ name, focus, children }: { name: string; focus?: FieldFocus | null; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const mine = focus?.field === name && !focus.item ? focus.at : 0;
+  useEffect(() => {
+    if (!mine) return;
+    const node = root.current;
+    if (!node) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+    if (!calm) {
+      const lit = { boxShadow: "0 0 0 6px var(--brand-soft)", background: "var(--brand-soft)" };
+      node.animate([lit, { ...lit, offset: 0.4 }, {}], { duration: 1100, easing: "ease-out" });
+    }
+    // The rich text editor needs a moment before it can take the cursor.
+    const timer = setTimeout(() => {
+      const box = node.querySelector<HTMLElement>("[contenteditable=true], input:not([type=file]), textarea, select") ?? node.querySelector("button");
+      box?.focus({ preventScroll: true });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [mine]);
+  return (
+    <div ref={root} className="min-w-0 rounded-control">
+      {children}
+    </div>
+  );
+}
+
+function Control({ field, value, onChange, focus }: { field: Field; value: unknown; onChange: (value: unknown) => void; focus: FieldFocus | null }) {
+  const library = useLibrary();
+  const text = typeof value === "string" ? value : "";
+
+  switch (field.kind) {
+    case "toggle":
+      return <Switch label={field.label} help={field.help} checked={value === true} onChange={onChange} />;
+    case "link":
+      return <LinkInput label={field.label} help={field.help} value={value as LinkValue} onChange={onChange} />;
+    case "list":
+      return <ListInput field={field} value={(value as Values[]) ?? []} onChange={onChange} focus={focus} />;
+    case "choice":
+      return (
+        <div className="grid gap-1.5">
+          <span className="text-sm font-medium">{field.label}</span>
+          <Segmented label={field.label} options={field.options} value={text} onChange={onChange} />
+          {field.help && <p className="text-sm text-dim">{field.help}</p>}
+        </div>
+      );
+    case "slider":
+      return (
+        <Row
+          label={field.label}
+          help={field.help}
+          action={
+            <output className="text-sm text-dim tabular-nums">
+              {String(value)}
+              {field.unit}
+            </output>
+          }
+        >
+          {({ id }) => (
+            <Slider id={id} label={field.label} value={Number(value) || 0} onChange={onChange} min={field.min} max={field.max} step={field.step} />
+          )}
+        </Row>
+      );
+    default:
+      return (
+        <Row label={field.label} help={field.help}>
+          {(ids) => {
+            switch (field.kind) {
+              case "text":
+                return <Input {...ids} value={text} onChange={(event) => onChange(event.target.value)} placeholder={field.placeholder} />;
+              case "textarea":
+                return <Textarea {...ids} value={text} onChange={(event) => onChange(event.target.value)} placeholder={field.placeholder} rows={field.rows} />;
+              case "code":
+                return (
+                  <Textarea
+                    {...ids}
+                    value={text}
+                    onChange={(event) => onChange(event.target.value)}
+                    rows={field.rows ?? 10}
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    wrap="off"
+                    className="overflow-x-auto font-mono !text-[0.8125rem] leading-relaxed"
+                  />
+                );
+              case "rich":
+                return <RichInput id={ids.id} label={field.label} value={text} onChange={onChange} compact />;
+              case "image":
+                return <ImageInput id={ids.id} value={(value as ImageValue) ?? null} onChange={onChange} />;
+              case "file":
+                return <FileInput id={ids.id} value={text} onChange={onChange} />;
+              case "href":
+                return <HrefInput {...ids} value={text} onChange={onChange} placeholder={field.placeholder} />;
+              case "select":
+                return <Select {...ids} options={field.options} value={text} onChange={(event) => onChange(event.target.value)} />;
+              case "tags":
+                return <TagsInput id={ids.id} value={(value as string[]) ?? []} onChange={onChange} placeholder={field.placeholder} />;
+              case "icon":
+                return <IconInput id={ids.id} value={text} onChange={onChange} />;
+              case "projects":
+                return <ProjectsInput value={(value as string[]) ?? []} onChange={onChange} />;
+              case "projectTag":
+              case "postTag": {
+                const tags = field.kind === "projectTag" ? library.projectTags : library.postTags;
+                // A tag that is no longer used stays visible, so the choice doesn't silently change.
+                const known = text && !tags.includes(text) ? [text, ...tags] : tags;
+                return (
+                  <Select
+                    {...ids}
+                    value={text}
+                    onChange={(event) => onChange(event.target.value)}
+                    options={[{ value: "", label: field.kind === "postTag" ? "Any tag" : "Choose a tag" }, ...known.map((tag) => ({ value: tag, label: tag }))]}
+                  />
+                );
+              }
+            }
+          }}
+        </Row>
+      );
+  }
+}
+
+type ListField = Extract<Field, { kind: "list" }>;
+
+/** Entries that fold open one at a time, can be dragged into order, copied and removed. */
+function ListInput({ field, value, onChange, focus }: { field: ListField; value: Values[]; onChange: (items: Values[]) => void; focus: FieldFocus | null }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [seen, setSeen] = useState(0);
+  const pick = useMediaPicker();
+
+  // A click on an entry in the preview opens the same entry here.
+  if (focus?.item && focus.at !== seen) {
+    setSeen(focus.at);
+    setOpen(focus.item);
+  }
+
+  const idOf = (item: Values) => String(item.id);
+  const full = field.max !== undefined && value.length >= field.max;
+  const image = field.fields.find((f) => f.kind === "image" && f.name === field.fields[0].name);
+
+  function add(item: Values) {
+    onChange([...value, item]);
+    setOpen(idOf(item));
+  }
+
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-sm font-medium">{field.label}</span>
+      {field.help && <p className="text-sm text-dim">{field.help}</p>}
+      {value.length > 0 && (
+        <Sortable items={value} idOf={idOf} onReorder={onChange}>
+          <ul className="grid gap-1.5">
+            {value.map((item) => {
+              const id = idOf(item);
+              const expanded = open === id;
+              const title = field.title(item);
+              return (
+                <SortableItem key={id} id={id} className="rounded-control border bg-panel">
+                  {(handle) => (
+                    <>
+                      <div className="flex items-center">
+                        <DragHandle {...handle} label={`Move ${title}`} />
+                        <button
+                          type="button"
+                          onClick={() => setOpen(expanded ? null : id)}
+                          aria-expanded={expanded}
+                          className="flex min-h-10 min-w-0 flex-1 items-center gap-2 pe-2.5 text-start"
+                        >
+                          <span className="flex-1 truncate text-sm">{title}</span>
+                          <ChevronDown size={16} className={clsx("shrink-0 text-dim transition-transform", expanded && "rotate-180")} aria-hidden />
+                        </button>
+                      </div>
+                      {expanded && (
+                        <Opened at={focus?.item === id ? focus.at : 0}>
+                          <FieldForm
+                            fields={field.fields}
+                            value={item}
+                            onChange={(name, next) => onChange(value.map((other) => (idOf(other) === id ? { ...other, [name]: next } : other)))}
+                          />
+                          <div className="mt-4 flex justify-end gap-1">
+                            {!full && (
+                              <IconButton
+                                icon={Copy}
+                                label={`Duplicate ${title}`}
+                                onClick={() => {
+                                  const copy = { ...item, id: newId() };
+                                  const at = value.findIndex((other) => idOf(other) === id) + 1;
+                                  onChange([...value.slice(0, at), copy, ...value.slice(at)]);
+                                  setOpen(copy.id);
+                                }}
+                              />
+                            )}
+                            <IconButton icon={Trash2} label={`Remove ${title}`} tone="danger" onClick={() => onChange(value.filter((other) => idOf(other) !== id))} />
+                          </div>
+                        </Opened>
+                      )}
+                    </>
+                  )}
+                </SortableItem>
+              );
+            })}
+          </ul>
+        </Sortable>
+      )}
+      {!full && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" icon={Plus} onClick={() => add(field.create())}>
+            Add {field.item}
+          </Button>
+          {image && (
+            <Button
+              size="sm"
+              icon={ImagePlus}
+              onClick={async () => {
+                const images = await pick({ accept: "image", multiple: true });
+                const items = images.map(({ src, alt, width, height }) => ({ ...field.create(), [image.name]: { src, alt, width, height } }));
+                if (!items.length) return;
+                // Empty places are filled before the list grows.
+                const next = value.map((item) => (item[image.name] ? item : items.length ? { ...item, [image.name]: items.shift()![image.name] } : item));
+                onChange([...next, ...items]);
+              }}
+            >
+              Add several
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Opened({ at, children }: { at: number; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (at) root.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [at]);
+  return (
+    <div ref={root} className="border-t p-3">
+      {children}
+    </div>
+  );
+}

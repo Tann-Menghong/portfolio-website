@@ -90,3 +90,23 @@ export function softened(text: string, ground: string, amount: number, target: n
   }
   return text;
 }
+
+type Colors = { bg: string; text: string; accent: string; support: string; highlight: string };
+
+/** Works out the other mode of a palette: same character, dark page instead of light, or the reverse. */
+export function counterpart(p: Colors): Colors {
+  const toDark = luminance(p.bg) >= 0.18;
+  const [bg, text] = toDark
+    ? [mix(p.text, "#000000", 0.38), mix("#ffffff", p.bg, 0.3)]
+    : [mix("#ffffff", p.text, 0.25), mix(p.bg, "#000000", 0.15)];
+  // A page colour that is far from black or white would make the other mode muddy.
+  const ground = toDark && luminance(bg) > 0.05 ? mix(bg, "#000000", 0.6) : bg;
+  const lift = toDark ? "#ffffff" : "#000000";
+  return {
+    bg: ground,
+    text: readableOn(ground, [text], 7),
+    accent: ensureContrast(p.accent, ground, lift, 4.5),
+    support: ensureContrast(p.support, ground, lift, toDark ? 2 : 1.2),
+    highlight: ensureContrast(p.highlight, ground, lift, 3),
+  };
+}

@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   // The Docker image sets this to get a self-contained server bundle.
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

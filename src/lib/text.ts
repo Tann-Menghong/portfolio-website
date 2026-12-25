@@ -13,6 +13,11 @@ export function slugify(input: string): string {
     .replace(/-+$/g, "");
 }
 
+/** Page addresses may have several parts, like work/2024. */
+export function cleanPath(input: string): string {
+  return input.split("/").map(slugify).filter(Boolean).join("/");
+}
+
 export function stripHtml(html: string): string {
   return html
     .replace(/<(\/p|\/h\d|\/li|br\s*\/?)>/gi, " ")
@@ -63,4 +68,9 @@ export function slugFrom(segments: string | string[] | undefined): string {
   } catch {
     return joined;
   }
+}
+
+/** Arabic, Hebrew, Persian and other scripts that run right to left. */
+export function textDirection(language: string): "rtl" | undefined {
+  return /^(ar|ckb|dv|fa|he|ps|sd|ur|yi)\b/i.test(language) ? "rtl" : undefined;
 }

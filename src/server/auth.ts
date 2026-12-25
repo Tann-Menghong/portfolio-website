@@ -120,20 +120,27 @@ export async function clearSetupCode(): Promise<void> {
 
 // ── Actions ─────────────────────────────────────────────────────────────────
 
-export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string };
+export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string; code?: "conflict" };
 
 /** An error whose message is written for the person using the admin. */
-export class Problem extends Error {}
+export class Problem extends Error {
+  constructor(
+    message: string,
+    readonly code?: "conflict",
+  ) {
+    super(message);
+  }
+}
 
 /** Every admin action runs through here: sign-in is checked first, and failures become plain messages. */
 export async function asOwner<T>(work: (owner: Owner) => Promise<T>): Promise<Result<T>> {
   try {
     const owner = await getOwner();
-    if (!owner) return { ok: false, error: "You've been signed out. Sign in from another tab, then try again." };
+    if (!owner) return { ok: false, error: "You’ve been signed out. Sign in again in another tab, then come back and retry." };
     return { ok: true, data: await work(owner) };
   } catch (error) {
     unstable_rethrow(error);
-    if (error instanceof Problem) return { ok: false, error: error.message };
+    if (error instanceof Problem) return { ok: false, error: error.message, code: error.code };
     console.error(error);
     return { ok: false, error: "Something went wrong, so nothing was saved. Please try again." };
   }

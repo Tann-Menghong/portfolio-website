@@ -63,6 +63,13 @@ export const getPageBySlug = cache(async (slug: string) => {
   return page ?? null;
 });
 
+/** Addresses of pages only the owner can open for now. */
+export const getDraftPaths = cache(async (): Promise<Set<string>> => {
+  const db = await getDb();
+  const rows = await db.select({ slug: pages.slug }).from(pages).where(eq(pages.status, "draft"));
+  return new Set(rows.map(({ slug }) => `/${slug}`));
+});
+
 export const getProjectBySlug = cache(async (slug: string) => {
   const db = await getDb();
   const [project] = await db

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { parseSections } from "@/lib/content/sections";
+import { notFound, redirect } from "next/navigation";
+import { pageSummary, parseSections } from "@/lib/content/sections";
 import { slugFrom } from "@/lib/text";
 import { getPageBySlug, getSite } from "@/server/content";
 import { getContext } from "@/server/context";
 import { describe, jsonLd, personLd, siteUrl } from "@/server/metadata";
+import { movedTo } from "@/server/publish";
 import { EditShortcut } from "@/site/islands/visit";
 import { PageSections } from "@/site/sections";
 
@@ -18,13 +19,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = slugFrom((await params).slug);
   const [site, page] = await Promise.all([getSite(), getPageBySlug(slug)]);
   if (!page) return { title: site.labels.notFoundTitle };
-  return describe(site, { path: `/${page.slug}`, title: page.slug ? page.title : undefined, seo: page.seo });
+  const summary = pageSummary(parseSections(page.sections));
+  return describe(site, {
+    path: `/${page.slug}`,
+    title: page.slug ? page.title : undefined,
+    description: page.slug ? summary : site.seo.description || summary,
+    seo: page.seo,
+  });
 }
 
 export default async function SitePage({ params }: Props) {
   const slug = slugFrom((await params).slug);
   const [ctx, page] = await Promise.all([getContext(), getPageBySlug(slug)]);
-  if (!page) notFound();
+  if (!page) {
+    const moved = await movedTo(`/${slug}`);
+    if (moved) redirect(moved);
+    notFound();
+  }
 
   return (
     <>

@@ -65,7 +65,7 @@ export const LABELS = {
   skip: ["Skip link for keyboard users", "Skip to content"],
   menu: ["Open menu button", "Menu"],
   close: ["Close button", "Close"],
-  themeToggle: ["Colour mode button", "Switch between light and dark"],
+  themeToggle: ["Color mode button", "Switch between light and dark"],
   allTags: ["Filter: show everything", "All"],
   noProjects: ["When no projects match", "Nothing here yet."],
   noPosts: ["When there are no posts", "No posts yet."],

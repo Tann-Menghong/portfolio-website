@@ -25,7 +25,7 @@ function groundFor(tone: Tone, p: Palette): string {
   }
 }
 
-function toneTokens(tone: Tone, p: Palette) {
+export function toneTokens(tone: Tone, p: Palette) {
   const bg = groundFor(tone, p);
   const text = readableOn(bg, [p.text, p.bg], 5);
   const accent = [p.accent, p.highlight, p.support].find((c) => contrast(c, bg) >= 3) ?? text;

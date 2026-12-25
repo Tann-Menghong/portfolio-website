@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { newId } from "@/lib/id";
+import { stripHtml, truncate } from "@/lib/text";
 import { options, type Field } from "./fields";
 import {
   bool,
@@ -63,7 +64,7 @@ export const SECTIONS = {
         kind: "choice",
         name: "layout",
         label: "Layout",
-        options: options(["poster", "Beside art"], ["banner", "Art on top"], ["portrait", "Photo"], ["statement", "Text only"]),
+        options: options(["poster", "Beside art"], ["banner", "Banner"], ["portrait", "Photo"], ["statement", "Text only"]),
       },
       { ...heading, label: "Headline" },
       { kind: "textarea", name: "text", label: "Supporting text", rows: 3 },
@@ -479,7 +480,7 @@ export const SECTIONS = {
     fields: [
       heading,
       { kind: "choice", name: "layout", label: "Layout", options: options(["row", "Row"], ["ticker", "Moving strip"]) },
-      { kind: "toggle", name: "mute", label: "Show logos in one colour" },
+      { kind: "toggle", name: "mute", label: "Show logos in one color" },
       {
         kind: "list",
         name: "items",
@@ -600,7 +601,7 @@ export const SECTIONS = {
 
   cta: define({
     label: "Call to action",
-    description: "One clear next step, on a band of colour.",
+    description: "One clear next step, on a band of color.",
     group: "Get in touch",
     schema: z.object({
       heading: str(),
@@ -729,4 +730,17 @@ export function createSection<T extends SectionType>(
 export function sectionTitle(section: Section): string {
   const props = section.props as Record<string, unknown>;
   return text(props.heading, SECTIONS[section.type].label);
+}
+
+/** The page's own opening words, for search results when nobody wrote a description. */
+export function pageSummary(sections: Section[]): string {
+  for (const section of sections) {
+    if (section.hidden) continue;
+    const { text, intro } = section.props as Record<string, unknown>;
+    for (const words of [text, intro]) {
+      const plain = typeof words === "string" ? stripHtml(words) : "";
+      if (plain) return truncate(plain, 300);
+    }
+  }
+  return "";
 }

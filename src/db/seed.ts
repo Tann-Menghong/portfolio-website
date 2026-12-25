@@ -134,7 +134,7 @@ const POSTS = [
     daysAgo: 1,
     body: `<p>Every page on this site is a stack of sections. You can add, remove, reorder and restyle all of them in the visual editor and watch the page change as you go. Nothing goes live until you press Save.</p>
 <h2>Where things live</h2>
-<ul><li><strong>Pages</strong> opens the visual editor. Click anything in the preview to edit it.</li><li><strong>Design</strong>, inside the editor, sets colours, type, shape and motion for the whole site. Pick a preset, then make it yours.</li><li><strong>Projects</strong> and <strong>Posts</strong> hold your work and writing. Sections pull from them automatically.</li><li><strong>Messages</strong> collects everything sent through the contact form.</li></ul>
+<ul><li><strong>Pages</strong> opens the visual editor. Click anything in the preview to edit it.</li><li><strong>Design</strong>, inside the editor, sets colors, type, shape and motion for the whole site. Pick a preset, then make it yours.</li><li><strong>Projects</strong> and <strong>Posts</strong> hold your work and writing. Sections pull from them automatically.</li><li><strong>Messages</strong> collects everything sent through the contact form.</li></ul>
 <h2>The artwork</h2>
 <p>The poster on the home page is your name, set in an alphabet drawn for this site. Projects without a cover get a pattern made from their title. Change a name and the picture changes with it, and every picture follows your theme.</p>
 <p>When you’ve got the hang of it, delete this post and write your first one.</p>`,

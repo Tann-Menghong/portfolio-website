@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { projectHref } from "@/lib/content/cards";
 import { slugFrom, stripHtml, truncate } from "@/lib/text";
 import { getListPaths, getProjectBySlug, getSite, nextProject } from "@/server/content";
 import { getContext } from "@/server/context";
 import { describe, jsonLd, personLd, shareImage, siteUrl } from "@/server/metadata";
+import { movedTo } from "@/server/publish";
 import { renderRich } from "@/server/rich";
 import { ProjectView } from "@/site/entries/project";
 import { EditShortcut } from "@/site/islands/visit";
@@ -29,7 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProjectPage({ params }: Props) {
   const slug = slugFrom((await params).slug);
   const [ctx, project, lists] = await Promise.all([getContext(), getProjectBySlug(slug), getListPaths()]);
-  if (!project) notFound();
+  if (!project) {
+    const moved = await movedTo(projectHref(slug));
+    if (moved) redirect(moved);
+    notFound();
+  }
   const base = siteUrl(ctx.site);
 
   return (

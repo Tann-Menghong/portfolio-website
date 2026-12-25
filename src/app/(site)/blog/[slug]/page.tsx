@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { postHref } from "@/lib/content/cards";
 import { slugFrom, stripHtml, truncate } from "@/lib/text";
 import { getListPaths, getPostBySlug, getSite, morePosts, readingMinutes } from "@/server/content";
 import { getContext } from "@/server/context";
 import { describe, jsonLd, personLd, shareImage, siteUrl } from "@/server/metadata";
+import { movedTo } from "@/server/publish";
 import { renderRich } from "@/server/rich";
 import { PostView } from "@/site/entries/post";
 import { EditShortcut } from "@/site/islands/visit";
@@ -30,7 +31,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PostPage({ params }: Props) {
   const slug = slugFrom((await params).slug);
   const [ctx, post, lists] = await Promise.all([getContext(), getPostBySlug(slug), getListPaths()]);
-  if (!post) notFound();
+  if (!post) {
+    const moved = await movedTo(postHref(slug));
+    if (moved) redirect(moved);
+    notFound();
+  }
   const base = siteUrl(ctx.site);
 
   return (
