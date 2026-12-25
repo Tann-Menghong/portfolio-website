@@ -1,0 +1,66 @@
+/** Turns a title into the last part of a web address. Keeps letters from any alphabet. */
+export function slugify(input: string): string {
+  return input
+    .normalize("NFKD")
+    // Only strip accents from Latin letters; in other scripts marks change the word.
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+}
+
+export function stripHtml(html: string): string {
+  return html
+    .replace(/<(\/p|\/h\d|\/li|br\s*\/?)>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** True when a rich text value has nothing to show. */
+export function isBlankHtml(html: string): boolean {
+  return !/<(img|hr|iframe)\b/i.test(html) && stripHtml(html) === "";
+}
+
+export function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6)).trimEnd()}…`;
+}
+
+/** Links typed into the admin may not run script. */
+export function safeHref(href: string): string {
+  const value = href.trim();
+  if (!value) return "";
+  if (/^(https?:|mailto:|tel:|sms:|\/|#|\?)/i.test(value)) return value;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^[\w.-]+:\d/.test(value)) return "";
+  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(value)) return `mailto:${value}`;
+  if (/^[\w-]+(\.[\w-]+)+([/?#:]|$)/.test(value)) return `https://${value}`;
+  return `/${value}`;
+}
+
+export const isExternal = (href: string) => /^https?:/i.test(href);
+
+export function fillIn(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key) => (key in values ? String(values[key]) : whole));
+}
+
+/** Address segments arrive percent-encoded, which matters for slugs in other alphabets. */
+export function slugFrom(segments: string | string[] | undefined): string {
+  const joined = Array.isArray(segments) ? segments.join("/") : (segments ?? "");
+  try {
+    return decodeURIComponent(joined).normalize("NFC");
+  } catch {
+    return joined;
+  }
+}

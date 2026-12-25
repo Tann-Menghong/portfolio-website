@@ -1,0 +1,44 @@
+/** Declarative form fields. The editor builds every settings form from these. */
+
+export type Option = { value: string; label: string };
+
+type Base<Name extends string> = {
+  name: Name;
+  label: string;
+  help?: string;
+  /** Hide the field when it has no effect, given the section's current values. */
+  when?: (props: Record<string, unknown>) => boolean;
+};
+
+export type Field<Name extends string = string> = Base<Name> &
+  (
+    | { kind: "text"; placeholder?: string }
+    | { kind: "textarea"; placeholder?: string; rows?: number }
+    | { kind: "rich" }
+    | { kind: "image" }
+    | { kind: "file" }
+    | { kind: "link" }
+    | { kind: "href"; placeholder?: string }
+    | { kind: "select"; options: Option[] }
+    | { kind: "choice"; options: Option[] }
+    | { kind: "toggle" }
+    | { kind: "slider"; min: number; max: number; step: number; unit?: string }
+    | { kind: "tags"; placeholder?: string }
+    | { kind: "icon" }
+    | { kind: "code"; language: "html" | "css"; rows?: number }
+    | { kind: "projects" }
+    | { kind: "projectTag" }
+    | { kind: "postTag" }
+    | {
+        kind: "list";
+        /** Singular noun, used in "Add …" and "Remove …". */
+        item: string;
+        title: (item: Record<string, unknown>) => string;
+        fields: Field[];
+        create: () => Record<string, unknown>;
+        max?: number;
+      }
+  );
+
+export const options = (...pairs: [value: string, label: string][]): Option[] =>
+  pairs.map(([value, label]) => ({ value, label }));
