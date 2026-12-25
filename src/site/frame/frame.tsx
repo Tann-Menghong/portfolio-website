@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { fillIn } from "@/lib/text";
-import { NamePoster } from "../art/art";
+import { NameBand } from "../art/art";
 import { composeName, columnsForName } from "../art/mosaic";
 import type { RenderContext } from "../context";
 import { ModeToggle } from "../islands/mode-toggle";
@@ -83,7 +83,7 @@ function Footer({ ctx }: { ctx: RenderContext }) {
       data-layout={footer.layout}
       data-part={ctx.preview ? "footer" : undefined}
     >
-      {footer.layout === "poster" && <NamePoster name={identity.name} pairs={ctx.pairs} wide />}
+      {footer.layout === "poster" && <NameBand name={identity.name} pairs={ctx.pairs} />}
       <div className="site-footer-inner">
         {footer.layout === "columns" && (
           <div className="footer-about">

@@ -94,18 +94,40 @@ function colour(
   return tiles;
 }
 
+/**
+ * One word to a line. A name of three words or more shares a line where two of
+ * them fit, with a shape in between, so "Ana de la Cruz" doesn't become a tower.
+ */
+function linesOf(name: string, cols: number): (string | null)[][] {
+  const words = wordsOf(name).map(graphemes);
+  const lines: (string | null)[][] = [];
+  for (const word of words) {
+    const last = lines.at(-1);
+    if (last && words.length > 2 && last.length + 1 + word.length <= cols) last.push(null, ...word);
+    else lines.push([...word]);
+  }
+  return lines;
+}
+
+/** A poster is roughly square and may break a long word. A band is wide, and keeps words whole. */
+const FITS = {
+  poster: { min: 3, max: 6, minRows: 1, ratio: 1.15, split: 0 },
+  band: { min: 6, max: 12, minRows: 2, ratio: 4.5, split: 5 },
+};
+
 /** Column count that sets a name in tidy rows without splitting words needlessly. */
-export function columnsForName(name: string, min = 3, max = 6): number {
-  const words = wordsOf(name).map((word) => graphemes(word).length);
-  if (!words.length) return min;
+export function columnsForName(name: string, kind: keyof typeof FITS = "poster"): number {
+  const { min, max, minRows, ratio, split } = FITS[kind];
+  const letters = wordsOf(name).reduce((sum, word) => sum + graphemes(word).length, 0);
   let best = min;
   let bestScore = Infinity;
-  for (let cols = min; cols <= max; cols++) {
-    const rows = words.reduce((sum, len) => sum + Math.ceil(len / cols), 0);
-    const empty = rows * cols - words.reduce((a, b) => a + b, 0);
-    const splits = words.filter((len) => len > cols && len % cols === 1).length;
-    const shape = Math.abs(cols / rows - 1.15);
-    const score = empty * 1.1 + splits * 3 + shape * 2.2;
+  for (let cols = min; letters && cols <= max; cols++) {
+    const lengths = linesOf(name, cols).map((line) => line.length);
+    const rows = Math.max(minRows, lengths.reduce((sum, length) => sum + Math.ceil(length / cols), 0));
+    const empty = rows * cols - letters;
+    const broken = lengths.filter((length) => length > cols);
+    const orphans = broken.filter((length) => length % cols === 1).length;
+    const score = empty * 1.1 + orphans * 3 + broken.length * split + Math.abs(cols / rows - ratio) * 2.2;
     if (score < bestScore) {
       bestScore = score;
       best = cols;
@@ -114,15 +136,15 @@ export function columnsForName(name: string, min = 3, max = 6): number {
   return best;
 }
 
-/** Spell a name across the grid, one word per row (or rows), padded with shapes. */
+/** Spell a name across the grid, padded with shapes. */
 export function composeName(
   name: string,
   { cols, minRows = 1, pairs = DEFAULT_PAIRS }: { cols: number; minRows?: number; pairs?: readonly ArtPair[] },
 ): { cols: number; rows: number; tiles: Tile[] } {
   const rng = createRng(name || "portfolio");
   const shapes: Pick<Tile, "path" | "text" | "letter" | "rotate">[] = [];
-  for (const word of wordsOf(name)) {
-    for (const char of graphemes(word)) shapes.push(letterTile(char));
+  for (const line of linesOf(name, cols)) {
+    for (const char of line) shapes.push(char === null ? fillerTile(rng) : letterTile(char));
     while (shapes.length % cols) shapes.push(fillerTile(rng));
   }
   while (shapes.length < cols * minRows) shapes.push(fillerTile(rng));

@@ -59,7 +59,7 @@ export function PostForm({ id, draft: initial, readAt, siteName, site }: { id: s
             label="Date"
             help={
               later
-                ? "Visitors won’t see the post before then."
+                ? "The post goes live at this time. It can take about ten minutes to show up everywhere."
                 : draft.status === "draft"
                   ? "Leave empty to use the day you publish. A later date schedules the post."
                   : "A later date hides the post until then."

@@ -147,12 +147,12 @@ const POSTS = [
     daysAgo: 12,
     body: `<p>Someone reading your portfolio has a dozen more tabs open. They’ll give you about a minute before they decide whether to read properly. Spend it well.</p>
 <h2>Lead with what changed</h2>
-<p>Put the outcome in the first two sentences. "Cut checkout from six steps to two, and support tickets halved" earns the next paragraph. "This project was an exciting opportunity" doesn’t.</p>
+<p>Put the outcome in the first two sentences. “Cut checkout from six steps to two, and support tickets halved” earns the next paragraph. “This project was an exciting opportunity” doesn’t.</p>
 <h2>Show one hard decision</h2>
 <p>Process diagrams look the same in every portfolio. A real decision doesn’t. Pick a moment where two reasonable options were on the table, say which you chose, and what you gave up for it.</p>
 <blockquote><p>If you can swap your name for someone else’s and the case study still makes sense, it isn’t specific enough yet.</p></blockquote>
 <h2>Be exact about your part</h2>
-<p>"We" is generous but unhelpful. Say what the team did, then say what you did. Nobody minds that you didn’t do everything.</p>
+<p>“We” is generous but unhelpful. Say what the team did, then say what you did. Nobody minds that you didn’t do everything.</p>
 <h2>Stop early</h2>
 <p>When you’ve made your point, finish. A short case study with one clear idea beats a long one with nine.</p>`,
   },

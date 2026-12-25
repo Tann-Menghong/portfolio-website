@@ -1,5 +1,5 @@
 import type { SectionProps } from "@/lib/content/sections";
-import { NamePoster, Pattern } from "../art/art";
+import { NameBand, NamePoster, Pattern } from "../art/art";
 import { editable, type RenderContext } from "../context";
 import { Availability, ButtonLink, cx, Lines, Picture, Socials, TextLink } from "../ui/parts";
 import type { HeadingTag } from "./shared";
@@ -40,8 +40,10 @@ export function Hero({ props, ctx, as: Heading }: { props: SectionProps<"hero">;
             )
           ) : props.art === "pattern" ? (
             <Pattern seed={words} style={theme.art} pairs={ctx.pairs} />
+          ) : props.layout === "banner" ? (
+            <NameBand name={words} pairs={ctx.pairs} />
           ) : (
-            <NamePoster name={words} pairs={ctx.pairs} wide={props.layout === "banner"} />
+            <NamePoster name={words} pairs={ctx.pairs} />
           )}
         </div>
       )}

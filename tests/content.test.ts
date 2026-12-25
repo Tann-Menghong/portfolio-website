@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chosenDate, postDraft, projectDraft } from "@/lib/content/entries";
 import { countTags } from "@/lib/content/cards";
 import { LABEL_GROUPS, LABELS, parseSite } from "@/lib/content/site";
-import { composeName, composeShapes, DEFAULT_PAIRS } from "@/site/art/mosaic";
+import { columnsForName, composeName, composeShapes, DEFAULT_PAIRS } from "@/site/art/mosaic";
 
 describe("projects and posts", () => {
   it("tidies what the form sends", () => {
@@ -58,6 +58,17 @@ describe("artwork", () => {
     expect(rows).toBe(3);
     expect(tiles).toHaveLength(12);
     expect(tiles.map((tile) => tile.letter)).toEqual([true, true, true, false, ...Array(8).fill(true)]);
+  });
+
+  it("keeps words whole in a wide band", () => {
+    const spell = (name: string) => {
+      const { cols, tiles } = composeName(name, { cols: columnsForName(name, "band") });
+      const marks = tiles.map((tile) => (tile.letter ? "x" : "."));
+      return Array.from({ length: marks.length / cols }, (_, row) => marks.slice(row * cols, (row + 1) * cols).join(""));
+    };
+    expect(spell("Tann Menghong")).toEqual(["xxxx....", "xxxxxxxx"]);
+    expect(spell("Alexandra Montgomery")).toEqual(["xxxxxxxxx.", "xxxxxxxxxx"]);
+    expect(spell("Nguyen Thi Minh Khai")).toEqual(["xxxxxx.xxx", "xxxx.xxxx."]);
   });
 
   it("is the same every time for the same name", () => {

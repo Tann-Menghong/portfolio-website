@@ -33,11 +33,11 @@ export function NamePoster({
 }: {
   name: string;
   pairs: readonly ArtPair[];
-  /** Spread the letters over fewer rows, for full-width bands. */
+  /** Spread the letters over fewer rows. */
   wide?: boolean;
   className?: string;
 }) {
-  const cols = wide ? columnsForName(name, 6, 12) : columnsForName(name);
+  const cols = columnsForName(name, wide ? "band" : "poster");
   const { rows, tiles } = composeName(name, { cols, minRows: wide ? 2 : 3, pairs });
   return (
     <div
@@ -49,6 +49,16 @@ export function NamePoster({
         <TileView key={i} tile={tile} index={i} />
       ))}
     </div>
+  );
+}
+
+/** The name across the full width of the page. Phones get the poster, whose letters are bigger. */
+export function NameBand({ name, pairs }: { name: string; pairs: readonly ArtPair[] }) {
+  return (
+    <>
+      <NamePoster name={name} pairs={pairs} wide className="band-wide" />
+      <NamePoster name={name} pairs={pairs} className="band-narrow" />
+    </>
   );
 }
 

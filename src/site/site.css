@@ -1136,11 +1136,17 @@
     padding-top: clamp(2rem, 4cqi, 3.5rem);
   }
 
+  .band-narrow {
+    display: none;
+  }
+
   @container page (max-width: 759px) {
-    /* Twelve letters across a phone would be confetti. */
-    .hero-banner .poster,
-    .site-footer .poster {
-      grid-template-columns: repeat(min(6, var(--cols)), minmax(0, 1fr));
+    .band-wide {
+      display: none;
+    }
+
+    .band-narrow {
+      display: grid;
     }
   }
 
