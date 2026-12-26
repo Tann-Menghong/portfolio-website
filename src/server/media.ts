@@ -114,6 +114,7 @@ export async function findUses(id: string): Promise<{ label: string; href: strin
     theme: { label: "Design", href: "/admin/design" },
     header: { label: "Header", href: "/admin/design" },
     footer: { label: "Footer", href: "/admin/design" },
+    looks: { label: "Your looks", href: "/admin/design" },
   };
   return [
     ...inPages.map((page) => ({ label: page.title, href: `/admin/editor/${page.id}` })),

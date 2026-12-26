@@ -1,50 +1,49 @@
 "use client";
 
-import { ChevronDown, WandSparkles } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { ChevronDown, Image as ImageIcon, WandSparkles } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { artVars } from "@/admin/art-vars";
 import { ColorInput } from "@/admin/fields/color";
 import { FieldForm } from "@/admin/fields/form";
-import { PRESET_FONT_CSS, PresetFace } from "@/admin/preset-face";
+import { useMediaPicker } from "@/admin/media/shared";
 import { Button } from "@/admin/ui/button";
 import { Segmented } from "@/admin/ui/form";
 import { counterpart } from "@/lib/theme/color";
 import { artPairs, toneTokens } from "@/lib/theme/css";
-import { PRESETS } from "@/lib/theme/presets";
+import type { Look } from "@/lib/theme/looks";
 import { ART_STYLES, type ArtStyle, type Palette, type Theme } from "@/lib/theme/schema";
 import { Pattern } from "@/site/art/art";
 import { CODE_FIELDS, MODE_FIELDS, SHAPE_FIELDS, SPACE_FIELDS, TYPE_FIELDS } from "./design-fields";
 import { FontPicker } from "./font-picker";
+import { Looks } from "./looks";
+import { colorsOf } from "./picture-colors";
 
 type Mode = "light" | "dark";
 type Change = (change: Partial<Theme>, tag?: string) => void;
 
-export function DesignPanel({ theme, onChange, mode, onMode }: { theme: Theme; onChange: Change; mode: Mode; onMode: (mode: Mode) => void }) {
+type Props = { theme: Theme; onChange: Change; mode: Mode; onMode: (mode: Mode) => void };
+
+export function DesignPanel({ looks, onLooks, ...design }: Props & { looks: Look[]; onLooks: (looks: Look[]) => void }) {
+  const { theme, onChange, onMode } = design;
   const set = (name: string, value: unknown) => onChange({ [name]: value }, name);
   const form = (fields: Parameters<typeof FieldForm>[0]["fields"]) => <FieldForm fields={fields} value={theme} onChange={set} />;
   return (
     <div>
-      <style>{PRESET_FONT_CSS}</style>
       <Group title="Look" open>
-        <ul className="grid grid-cols-2 gap-2">
-          {PRESETS.map((preset) => (
-            <li key={preset.id}>
-              <button
-                type="button"
-                title={preset.description}
-                aria-pressed={theme.preset === preset.id}
-                onClick={() => onChange({ ...preset.theme, customCss: theme.customCss, modeToggle: theme.modeToggle })}
-                className="block w-full overflow-hidden rounded-control border border-line-strong outline-offset-1 aria-pressed:outline-2 aria-pressed:outline-brand"
-              >
-                <PresetFace preset={preset} />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2.5 text-sm text-dim">Sets everything below at once. Your content and custom CSS stay as they are.</p>
+        <Looks
+          theme={theme}
+          looks={looks}
+          onLooks={onLooks}
+          onChange={(change) => {
+            onChange(change);
+            // Shows a whole look in the mode it was made for.
+            if (change.mode) onMode(change.mode === "dark" ? "dark" : "light");
+          }}
+        />
       </Group>
       <Group title="Colors">
-        <Colors theme={theme} onChange={onChange} mode={mode} onMode={onMode} />
+        <Colors {...design} />
       </Group>
       <Group title="Fonts">
         <div className="grid gap-5">
@@ -84,9 +83,22 @@ const ROLES: { role: keyof Palette; label: string; help: string }[] = [
   { role: "highlight", label: "Highlight", help: "A spark of contrast in the artwork" },
 ];
 
-function Colors({ theme, onChange, mode, onMode }: { theme: Theme; onChange: Change; mode: Mode; onMode: (mode: Mode) => void }) {
+function Colors({ theme, onChange, mode, onMode }: Props) {
+  const pick = useMediaPicker();
+  const [reading, setReading] = useState(false);
   const palette = theme[mode];
   const other = mode === "light" ? "dark" : "light";
+
+  async function fromPicture() {
+    const [picture] = await pick({ accept: "image" });
+    if (!picture) return;
+    setReading(true);
+    const colors = await colorsOf(picture.src).catch(() => null);
+    setReading(false);
+    if (colors) onChange(colors);
+    else toast.error("Couldn’t read the colors of that picture. Try another one.");
+  }
+
   return (
     <div className="grid gap-4">
       <Segmented
@@ -122,9 +134,14 @@ function Colors({ theme, onChange, mode, onMode }: { theme: Theme; onChange: Cha
           {note}
         </p>
       ))}
-      <Button size="sm" icon={WandSparkles} onClick={() => onChange({ [mode]: counterpart(theme[other]) })} className="justify-self-start">
-        Match to my {other} colors
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" icon={ImageIcon} busy={reading} onClick={fromPicture}>
+          Take from a picture
+        </Button>
+        <Button size="sm" icon={WandSparkles} onClick={() => onChange({ [mode]: counterpart(theme[other]) })}>
+          Match to my {other} colors
+        </Button>
+      </div>
     </div>
   );
 }

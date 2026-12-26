@@ -8,7 +8,10 @@ import { SITE_SCHEMAS } from "@/lib/content/site";
 import { parseSections } from "@/lib/content/sections";
 import { EMPTY_SEO } from "@/lib/content/values";
 import { newId } from "@/lib/id";
+import { lookOf } from "@/lib/theme/looks";
+import { PRESETS } from "@/lib/theme/presets";
 import { restoreContent, restoreMediaRows, streamBackup } from "@/server/backup";
+import { getLooks, LOOKS_KEY } from "@/server/looks";
 import { addressBeforeHome, claimSlug, freeSlug, keepOldAddress, movedTo, reclaimAddress, swapHomeAddresses } from "@/server/publish";
 
 const { pages, projects, posts, settings, media, mediaFiles, users } = schema;
@@ -97,6 +100,9 @@ describe("backup", () => {
     await db.insert(mediaFiles).values({ mediaId: image.id, file: "dusk.webp", mime: "image/webp", data: Buffer.from([1, 2, 3]) });
     await db.insert(users).values({ id: newId(), email: "owner@example.com", passwordHash: "scrypt$secret", createdAt: new Date(), updatedAt: new Date() });
 
+    const looks = [lookOf("abcd1234", "Evenings", PRESETS[2].theme)];
+    await db.insert(settings).values({ key: LOOKS_KEY, value: looks, updatedAt: new Date() });
+
     const before = { pages: await db.select().from(pages), projects: await db.select().from(projects), posts: await db.select().from(posts) };
     const lines = await backup();
     expect(JSON.stringify(lines)).not.toMatch(/owner@example|scrypt/);
@@ -104,6 +110,7 @@ describe("backup", () => {
 
     await db.delete(projects);
     await db.delete(media);
+    await db.delete(settings).where(eq(settings.key, LOOKS_KEY));
     await db.update(pages).set({ title: "Broken", sections: [] });
 
     await restoreMediaRows(rowsOf(lines, "media"));
@@ -117,6 +124,7 @@ describe("backup", () => {
     expect(withoutStamp(await db.select().from(posts))).toEqual(withoutStamp(before.posts));
     expect(await db.select().from(media).where(eq(media.id, image.id))).toHaveLength(1);
     expect(await db.select().from(users)).toHaveLength(1);
+    expect(await getLooks()).toEqual(looks);
   });
 
   it("changes nothing when the file is damaged", async () => {

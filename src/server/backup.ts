@@ -9,8 +9,10 @@ import { asRecord, bool, seoValue, str, type RawSection } from "@/lib/content/va
 import { cleanPath } from "@/lib/text";
 import { BACKUP_FORMAT } from "@/lib/backup";
 import { FILE_TYPES } from "@/lib/media";
+import { parseLooks } from "@/lib/theme/looks";
 import { Problem } from "./auth";
 import { cleanSections } from "./clean";
+import { LOOKS_KEY } from "./looks";
 import { cleanRich } from "./rich";
 
 /*
@@ -40,7 +42,7 @@ async function* backupLines(): AsyncGenerator<unknown, void> {
   const db = await getDb();
   yield { portfolio: BACKUP_FORMAT, exportedAt: new Date().toISOString() };
   for (const { key, value } of await db.select().from(settings)) {
-    if (isSiteKey(key) || key === "redirects") yield { table: "settings", row: { key, value } };
+    if (isSiteKey(key) || key === "redirects" || key === LOOKS_KEY) yield { table: "settings", row: { key, value } };
   }
   for (const row of await db.select().from(pages)) yield { table: "pages", row };
   for (const row of await db.select().from(projects).orderBy(asc(projects.position))) yield { table: "projects", row };
@@ -136,6 +138,7 @@ export async function restoreContent(input: unknown): Promise<{ pages: number; p
   const now = new Date();
   const values = content.settings.flatMap(({ key, value }): { key: string; value: unknown; updatedAt: Date }[] => {
     if (key === "redirects") return [{ key, value: z.record(z.string(), z.string()).catch({}).parse(value), updatedAt: now }];
+    if (key === LOOKS_KEY) return [{ key, value: parseLooks(value), updatedAt: now }];
     if (!isSiteKey(key)) return [];
     const object = asRecord(value);
     // Wording is stored as differences only; everything else as complete documents.

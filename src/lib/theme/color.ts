@@ -1,7 +1,7 @@
 /** Colour maths used to keep text readable whatever palette someone picks. */
 
 type Rgb = [r: number, g: number, b: number];
-type Lab = [l: number, a: number, b: number];
+export type Lab = [l: number, a: number, b: number];
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -24,8 +24,9 @@ function toHex(rgb: Rgb): string {
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const gamma = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 
-function toLab(hex: string): Lab {
-  const [r, g, b] = toRgb(hex).map((c) => linear(c / 255));
+/** Lightness and two color axes, spaced the way eyes tell colors apart. Takes red, green and blue from 0 to 255. */
+export function labOf(...rgb: Rgb): Lab {
+  const [r, g, b] = rgb.map((c) => linear(c / 255));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -36,17 +37,34 @@ function toLab(hex: string): Lab {
   ];
 }
 
-function fromLab([L, a, b]: Lab): string {
+const toLab = (hex: string) => labOf(...toRgb(hex));
+
+function labToLinear([L, a, b]: Lab): Rgb {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return toHex(
-    [
-      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-    ].map((c) => gamma(Math.min(1, Math.max(0, c))) * 255) as Rgb,
-  );
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+const fromLab = (lab: Lab) => toHex(labToLinear(lab).map((c) => gamma(Math.min(1, Math.max(0, c))) * 255) as Rgb);
+
+/** How strong a color is, and its hue in degrees. */
+export type Tint = { chroma: number; hue: number };
+
+export const tintOf = ([, a, b]: Lab): Tint => ({ chroma: Math.hypot(a, b), hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 });
+
+/** A color from its lightness (0 to 1), strength and hue. One too strong for a screen is toned down, which keeps its hue. */
+export function fromLch(lightness: number, chroma: number, hue: number): string {
+  const angle = (hue * Math.PI) / 180;
+  for (let c = chroma; c > 0.002; c -= 0.004) {
+    const lab: Lab = [lightness, c * Math.cos(angle), c * Math.sin(angle)];
+    if (labToLinear(lab).every((channel) => channel >= -0.0005 && channel <= 1.0005)) return fromLab(lab);
+  }
+  return fromLab([lightness, 0, 0]);
 }
 
 /** Blend two colours the way eyes expect. `amount` 0 gives `a`, 1 gives `b`. */

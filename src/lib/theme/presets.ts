@@ -130,8 +130,121 @@ export const PRESETS: Preset[] = [
     art: "bars",
     width: 1320,
   }),
+
+  preset("riso", "Riso", "Fluorescent pink printed over blue, with a little grain.", {
+    light: { bg: "#f3f4f8", text: "#1c2b8c", accent: "#f0286f", support: "#ffd84d", highlight: "#009d9a" },
+    dark: { bg: "#151b45", text: "#f1f0ff", accent: "#ff79a8", support: "#3b4ac0", highlight: "#ffd84d" },
+    headingFont: bundled("Bricolage Grotesque"),
+    bodyFont: bundled("DM Sans"),
+    headingWeight: 780,
+    headingSize: 1.06,
+    headingTracking: -0.04,
+    texture: "grain",
+    art: "weave",
+  }),
+
+  preset("concrete", "Concrete", "Gray walls, black type and a strip of safety orange.", {
+    light: { bg: "#d9dcdb", text: "#141718", accent: "#141718", support: "#b2b8b7", highlight: "#ff5a1c" },
+    dark: { bg: "#1a1d1e", text: "#e9ecec", accent: "#ff7d42", support: "#454c4d", highlight: "#c3cbca" },
+    headingFont: bundled("Schibsted Grotesk"),
+    bodyFont: bundled("Schibsted Grotesk"),
+    headingWeight: 850,
+    headingSize: 1.1,
+    headingTracking: -0.055,
+    headingCase: "lowercase",
+    textSize: 16,
+    border: 2,
+    card: "outline",
+    art: "tiles",
+    width: 1360,
+  }),
+
+  preset("velvet", "Velvet", "Deep burgundy with rose and gold, for evenings.", {
+    mode: "dark",
+    light: { bg: "#fcf2f4", text: "#3d0f20", accent: "#8f1d42", support: "#f3c4cc", highlight: "#b27a17" },
+    dark: { bg: "#2b0a18", text: "#fae7e8", accent: "#f3bb52", support: "#6d203b", highlight: "#f291a8" },
+    headingFont: bundled("Playfair Display"),
+    bodyFont: bundled("Figtree"),
+    headingWeight: 500,
+    headingSize: 1.12,
+    headingTracking: -0.02,
+    radius: 4,
+    button: "pill",
+    art: "arcs",
+    width: 1180,
+    motion: "fade",
+  }),
+
+  preset("lilac", "Lilac", "Pale lilac, deep violet and a squeeze of lime.", {
+    light: { bg: "#efeaff", text: "#2a1458", accent: "#5a2bd6", support: "#cdeb45", highlight: "#ff7452" },
+    dark: { bg: "#1a1036", text: "#efe9ff", accent: "#cdeb45", support: "#4c34a5", highlight: "#ff9b80" },
+    headingFont: bundled("Funnel Display"),
+    bodyFont: bundled("Plus Jakarta Sans"),
+    headingWeight: 640,
+    headingSize: 1.04,
+    headingTracking: -0.035,
+    textSize: 16,
+    radius: 22,
+    button: "pill",
+    card: "filled",
+    art: "dots",
+  }),
+
+  preset("harbor", "Harbor", "Navy, sky and a yellow raincoat.", {
+    light: { bg: "#e8f3fb", text: "#0a2742", accent: "#0c5aa8", support: "#ffd23f", highlight: "#e4513a" },
+    dark: { bg: "#0a1c30", text: "#e6f1fb", accent: "#ffd23f", support: "#1f5080", highlight: "#ff8f78" },
+    headingFont: bundled("Outfit"),
+    bodyFont: bundled("Manrope"),
+    headingWeight: 700,
+    headingSize: 1.02,
+    headingTracking: -0.03,
+    textSize: 16,
+    radius: 10,
+    card: "raised",
+    art: "waves",
+  }),
+
+  preset("neon", "Neon", "Black, acid lime and extra-wide letters.", {
+    mode: "dark",
+    light: { bg: "#f6f8ef", text: "#12140a", accent: "#12140a", support: "#c4f02f", highlight: "#7352f5" },
+    dark: { bg: "#0b0c08", text: "#f2f5e5", accent: "#c4f02f", support: "#363c22", highlight: "#a78eff" },
+    headingFont: bundled("Unbounded"),
+    bodyFont: bundled("Geist"),
+    headingWeight: 620,
+    headingSize: 0.76,
+    headingTracking: -0.045,
+    textSize: 16,
+    radius: 14,
+    button: "pill",
+    card: "outline",
+    art: "tiles",
+    width: 1360,
+  }),
+
+  preset("daylight", "Daylight", "Thin large letters, sky blue and lots of air.", {
+    light: { bg: "#f6fbfe", text: "#1b3345", accent: "#0b77ad", support: "#c6e5f6", highlight: "#ef9a33" },
+    dark: { bg: "#0d1b26", text: "#e6f2f9", accent: "#7dcaef", support: "#25485d", highlight: "#f5bd74" },
+    headingFont: bundled("Hanken Grotesk"),
+    bodyFont: bundled("Hanken Grotesk"),
+    headingWeight: 280,
+    headingSize: 1.24,
+    headingTracking: -0.05,
+    radius: 12,
+    art: "waves",
+    width: 1160,
+    density: 1.35,
+    motion: "fade",
+  }),
 ];
 
 export function findPreset(id: string): Preset | undefined {
   return PRESETS.find((p) => p.id === id);
 }
+
+/** Puts a look on. Custom CSS and the light/dark button are the site's own, so those stay. */
+export const wearing = (look: Pick<Preset, "id" | "theme">, current: Theme): Theme => ({
+  ...look.theme,
+  preset: look.id,
+  customCss: current.customCss,
+  modeToggle: current.modeToggle,
+});

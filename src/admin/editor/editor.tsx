@@ -20,6 +20,7 @@ import type { Catalog } from "@/lib/content/cards";
 import type { Section } from "@/lib/content/sections";
 import type { Site } from "@/lib/content/site";
 import { newId } from "@/lib/id";
+import type { Look } from "@/lib/theme/looks";
 import type { Theme } from "@/lib/theme/schema";
 import { saveEditor } from "@/server/actions/pages";
 import { AddSection } from "./add-section";
@@ -40,6 +41,7 @@ export type EditorProps = {
   catalog: Catalog;
   pages: { id: string; title: string; status: "draft" | "published" }[];
   startIn: Tab;
+  looks: Look[];
 };
 
 type Tab = "sections" | "design" | "page";
@@ -57,13 +59,14 @@ function moved(sections: Section[], id: string, step: -1 | 1): Section[] {
 
 const insertAt = (sections: Section[], index: number, section: Section) => [...sections.slice(0, index), section, ...sections.slice(index)];
 
-export function Editor({ id, doc: initial, readAt, site: savedSite, catalog, pages, startIn }: EditorProps) {
+export function Editor({ id, doc: initial, readAt, site: savedSite, catalog, pages, startIn, looks: savedLooks }: EditorProps) {
   const [state, dispatch] = useReducer(editorReducer, initial, startState);
   const { doc, saved } = state;
   const { page, design } = doc;
   const dirty = page !== saved.page || design !== saved.design;
 
   const [tab, setTab] = useState<Tab>(startIn);
+  const [looks, setLooks] = useState(savedLooks);
   const [chosen, setChosen] = useState<Target | null>(null);
   const [focus, setFocus] = useState<FieldFocus | null>(null);
   const [scroll, setScroll] = useState<{ target: Target } | null>(null);
@@ -397,7 +400,7 @@ export function Editor({ id, doc: initial, readAt, site: savedSite, catalog, pag
         </Activity>
         <Activity mode={tab === "design" ? "visible" : "hidden"}>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <DesignPanel theme={design.theme} onChange={changeTheme} mode={mode} onMode={setMode} />
+            <DesignPanel theme={design.theme} onChange={changeTheme} mode={mode} onMode={setMode} looks={looks} onLooks={setLooks} />
           </div>
         </Activity>
         <Activity mode={tab === "page" ? "visible" : "hidden"}>
