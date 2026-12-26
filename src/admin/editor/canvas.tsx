@@ -71,12 +71,11 @@ export function Canvas() {
       if (!target) return;
       const field = element.closest<HTMLElement>("[data-field]");
       const item = element.closest<HTMLElement>("[data-item]");
-      const inside = target !== HEADER && target !== FOOTER;
       post({
         type: "select",
         target,
-        ...(inside && field ? { field: field.dataset.field } : {}),
-        ...(inside && item ? { item: item.dataset.item, field: field?.dataset.field ?? item.dataset.field } : {}),
+        ...(field ? { field: field.dataset.field } : {}),
+        ...(item ? { item: item.dataset.item, field: field?.dataset.field ?? item.dataset.field } : {}),
       });
     };
     const onOver = (event: PointerEvent) => {

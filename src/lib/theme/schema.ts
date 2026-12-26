@@ -1,21 +1,14 @@
 import { z } from "zod";
-import { num, oneOf, str } from "@/lib/content/values";
-import { normaliseHex } from "./color";
-
-const colour = (fallback: string) =>
-  z
-    .string()
-    .catch(fallback)
-    .transform((value) => normaliseHex(value) ?? fallback);
+import { hex, num, oneOf, str } from "@/lib/content/values";
 
 const palette = (p: Palette) =>
   z
     .object({
-      bg: colour(p.bg),
-      text: colour(p.text),
-      accent: colour(p.accent),
-      support: colour(p.support),
-      highlight: colour(p.highlight),
+      bg: hex(p.bg),
+      text: hex(p.text),
+      accent: hex(p.accent),
+      support: hex(p.support),
+      highlight: hex(p.highlight),
     })
     .catch(p);
 

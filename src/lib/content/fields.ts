@@ -25,6 +25,10 @@ export type Field<Name extends string = string> = Base<Name> &
     | { kind: "slider"; min: number; max: number; step: number; unit?: string }
     | { kind: "tags"; placeholder?: string }
     | { kind: "icon" }
+    | { kind: "color" }
+    | { kind: "date" }
+    /** The shape where one section meets the next. */
+    | { kind: "edge" }
     | { kind: "code"; language: "html" | "css"; rows?: number }
     | { kind: "projects" }
     | { kind: "projectTag" }
@@ -39,6 +43,9 @@ export type Field<Name extends string = string> = Base<Name> &
         max?: number;
       }
   );
+
+/** Fields that belong together, under a heading of their own. */
+export type FieldGroup<Name extends string = string> = { title: string; fields: Field<Name>[] };
 
 export const options = (...pairs: [value: string, label: string][]): Option[] =>
   pairs.map(([value, label]) => ({ value, label }));

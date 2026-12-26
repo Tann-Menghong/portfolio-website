@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { themeSchema } from "@/lib/theme/schema";
-import { asRecord, bool, id, imageValue, listOf, oneOf, str } from "./values";
+import { asRecord, bool, day, EDGES, id, imageValue, listOf, oneOf, str, TONES } from "./values";
 
 /** Everything that applies to the whole site rather than to one page. */
 
@@ -45,16 +45,27 @@ export const headerSchema = z.object({
   logo: oneOf(["name", "tile", "image"], "tile"),
   logoImage: imageValue,
   logoHeight: z.number().min(16).max(96).catch(32),
+  tone: oneOf(TONES, "plain"),
+  /** See-through, laid over whatever opens the page. */
+  overlay: bool(false),
   sticky: bool(true),
   links: listOf(navLink),
   buttonLabel: str(),
   buttonHref: str(),
+  /** The announcement above the header. No text means no announcement. */
+  noticeText: str(),
+  noticeHref: str(),
+  noticeTone: oneOf(TONES, "accent"),
+  noticeClose: bool(true),
+  /** The last day it shows. */
+  noticeUntil: day(),
 });
 export type HeaderConfig = z.output<typeof headerSchema>;
 
 export const footerSchema = z.object({
   layout: oneOf(["simple", "columns", "poster"], "simple"),
-  tone: oneOf(["plain", "soft", "accent", "support", "highlight", "ink"], "plain"),
+  tone: oneOf(TONES, "plain"),
+  edge: oneOf(EDGES, "straight"),
   text: str(),
   links: listOf(navLink),
   showSocials: bool(true),
@@ -68,6 +79,7 @@ export const LABELS = {
   skip: ["Shortcut for keyboard users", "Skip to content"],
   menu: ["Menu button", "Menu"],
   close: ["Close button", "Close"],
+  notice: ["Name of the bar above the header, for screen readers", "Announcement"],
   previous: ["Arrow to the one before", "Previous"],
   next: ["Arrow to the one after", "Next"],
   showEmbed: ["Before loading something from another site, where {site} is its name", "Show content from {site}"],
@@ -114,7 +126,7 @@ export const LABEL_GROUPS: { title: string; keys: LabelKey[] }[] = [
     keys: ["formName", "formEmail", "formSubject", "formMessage", "formSend", "formSending", "formSent", "formMissing", "formLimited", "formFailed"],
   },
   { title: "Contact details", keys: ["email", "phone", "location", "elsewhere"] },
-  { title: "Buttons and shortcuts", keys: ["menu", "close", "previous", "next", "showEmbed", "themeToggle", "skip"] },
+  { title: "Buttons and shortcuts", keys: ["menu", "close", "previous", "next", "showEmbed", "themeToggle", "notice", "skip"] },
   { title: "Missing page", keys: ["notFoundTitle", "notFoundText", "notFoundLink"] },
 ];
 

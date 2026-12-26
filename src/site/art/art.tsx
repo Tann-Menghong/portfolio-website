@@ -29,35 +29,44 @@ export function NamePoster({
   name,
   pairs,
   wide = false,
+  spareRows = 0,
   className = "",
 }: {
   name: string;
   pairs: readonly ArtPair[];
   /** Spread the letters over fewer rows. */
   wide?: boolean;
+  /** Rows of shapes below the name, for a place that may be taller. They take up no room, so it has to clip them. */
+  spareRows?: number;
   className?: string;
 }) {
   const cols = columnsForName(name, wide ? "band" : "poster");
-  const { rows, tiles } = composeName(name, { cols, minRows: wide ? 2 : 3, pairs });
+  const { rows, tiles, spare } = composeName(name, { cols, minRows: wide ? 2 : 3, spareRows, pairs });
+  const size = { "--cols": cols, "--rows": rows } as CSSProperties;
   return (
-    <div
-      className={`poster ${className}`}
-      aria-hidden="true"
-      style={{ "--cols": cols, "--rows": rows } as CSSProperties}
-    >
-      {tiles.map((tile, i) => (
-        <TileView key={i} tile={tile} index={i} />
-      ))}
-    </div>
+    <>
+      <div className={`poster ${className}`} aria-hidden="true" style={size}>
+        {tiles.map((tile, i) => (
+          <TileView key={i} tile={tile} index={i} />
+        ))}
+      </div>
+      {spare.length > 0 && (
+        <div className={`poster spare ${className}`} aria-hidden="true" style={size}>
+          {spare.map((tile, i) => (
+            <TileView key={i} tile={tile} index={tiles.length + i} />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
 /** The name across the full width of the page. Phones get the poster, whose letters are bigger. */
-export function NameBand({ name, pairs }: { name: string; pairs: readonly ArtPair[] }) {
+export function NameBand(poster: { name: string; pairs: readonly ArtPair[]; spareRows?: number }) {
   return (
     <>
-      <NamePoster name={name} pairs={pairs} wide className="band-wide" />
-      <NamePoster name={name} pairs={pairs} className="band-narrow" />
+      <NamePoster {...poster} wide className="band-wide" />
+      <NamePoster {...poster} className="band-narrow" />
     </>
   );
 }

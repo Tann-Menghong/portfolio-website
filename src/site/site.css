@@ -37,7 +37,8 @@
     --link: var(--plain-link);
   }
 
-  [data-tone="soft"] {
+  [data-tone="soft"],
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section[data-tone="soft"]:first-child) > .site-header {
     --bg: var(--soft-bg);
     --text: var(--soft-text);
     --muted: var(--soft-muted);
@@ -48,7 +49,8 @@
     --link: var(--soft-link);
   }
 
-  [data-tone="accent"] {
+  [data-tone="accent"],
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section[data-tone="accent"]:first-child) > .site-header {
     --bg: var(--accent-bg);
     --text: var(--accent-text);
     --muted: var(--accent-muted);
@@ -59,7 +61,8 @@
     --link: var(--accent-link);
   }
 
-  [data-tone="support"] {
+  [data-tone="support"],
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section[data-tone="support"]:first-child) > .site-header {
     --bg: var(--support-bg);
     --text: var(--support-text);
     --muted: var(--support-muted);
@@ -70,7 +73,8 @@
     --link: var(--support-link);
   }
 
-  [data-tone="highlight"] {
+  [data-tone="highlight"],
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section[data-tone="highlight"]:first-child) > .site-header {
     --bg: var(--highlight-bg);
     --text: var(--highlight-text);
     --muted: var(--highlight-muted);
@@ -81,7 +85,8 @@
     --link: var(--highlight-link);
   }
 
-  [data-tone="ink"] {
+  [data-tone="ink"],
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section[data-tone="ink"]:first-child) > .site-header {
     --bg: var(--ink-bg);
     --text: var(--ink-text);
     --muted: var(--ink-muted);
@@ -90,6 +95,17 @@
     --accent: var(--ink-accent);
     --on-accent: var(--ink-on-accent);
     --link: var(--ink-link);
+  }
+
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section[data-tone="custom"]:first-child) > .site-header {
+    --bg: var(--own-bg);
+    --text: var(--own-text);
+    --muted: var(--own-muted, var(--own-text));
+    --line: var(--own-line, var(--own-text));
+    --surface: var(--own-surface, transparent);
+    --accent: var(--own-accent);
+    --on-accent: var(--own-on-accent);
+    --link: var(--own-link, var(--own-text));
   }
 
   html {
@@ -201,19 +217,24 @@
     color: var(--on-accent);
   }
 
+  html:not([data-texture="none"]) body {
+    background-image: var(--texture);
+    background-size: var(--texture-size, auto);
+  }
+
   html[data-texture="dots"] body {
-    background-image: radial-gradient(var(--line) 1.2px, transparent 1.6px);
-    background-size: 26px 26px;
+    --texture: radial-gradient(var(--line) 1.2px, transparent 1.6px);
+    --texture-size: 26px 26px;
   }
 
   html[data-texture="grid"] body {
-    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 44px 44px;
+    --texture: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    --texture-size: 44px 44px;
     background-position: -1px -1px;
   }
 
   html[data-texture="grain"] body {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
   }
 }
 
@@ -221,16 +242,16 @@
 
 @layer parts {
   .display {
-    font-size: calc(clamp(2.5rem, 1.35rem + 4vw, 4.75rem) * var(--heading-size));
+    font-size: calc(clamp(2.5rem, 1.35rem + 4vw, 4.75rem) * var(--heading-size) * var(--heading-scale, 1));
     line-height: 1.03;
   }
 
   .title {
-    font-size: calc(clamp(1.875rem, 1.35rem + 2vw, 3.125rem) * var(--heading-size));
+    font-size: calc(clamp(1.875rem, 1.35rem + 2vw, 3.125rem) * var(--heading-size) * var(--heading-scale, 1));
   }
 
   h1.title {
-    font-size: calc(clamp(2.25rem, 1.35rem + 3.4vw, 4.25rem) * var(--heading-size));
+    font-size: calc(clamp(2.25rem, 1.35rem + 3.4vw, 4.25rem) * var(--heading-size) * var(--heading-scale, 1));
     line-height: 1.04;
   }
 
@@ -578,6 +599,8 @@
 
 @layer frame {
   .site {
+    /* Roughly how tall the header is, for sections that fill the rest of the screen. */
+    --header: 4.75rem;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -598,11 +621,92 @@
     position: relative;
     z-index: 20;
     background: var(--bg);
+    color: var(--text);
   }
 
   .site[data-sticky="true"] > .site-header {
     position: sticky;
     top: 0;
+  }
+
+  /* Laid over the first section: the header takes up no room of its own. */
+
+  .site[data-overlay="true"]:has(> main > .section:first-child) > .site-header {
+    height: 0;
+    padding-block: 0;
+  }
+
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section:first-child) > .site-header {
+    position: relative;
+    background: none;
+  }
+
+  .site[data-overlay="true"]:not([data-header="pill"]):has(> main > .section[data-backdrop]:first-child) > .site-header {
+    --muted: var(--text);
+    --line: color-mix(in srgb, var(--text) 45%, transparent);
+  }
+
+  .site[data-overlay="true"] > main > .section:first-child {
+    --over: var(--header);
+  }
+
+  /* The announcement above it */
+
+  .site:has(> .notice) {
+    --notice: 3.9rem;
+  }
+
+  @media (min-width: 760px) {
+    .site:has(> .notice) {
+      --notice: 2.75rem;
+    }
+  }
+
+  .notice {
+    display: flex;
+    align-items: center;
+    padding: 0.65rem var(--gutter);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.94em;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .notice > p {
+    flex: 1;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .notice a {
+    text-decoration-line: underline;
+  }
+
+  .notice a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .notice .arrow {
+    display: inline-block;
+    vertical-align: -0.15em;
+  }
+
+  .notice > button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.6rem -0.75rem -0.6rem 0;
+    border-radius: var(--button-radius);
+  }
+
+  /* Balances the button, so the words stay in the middle of the page. */
+  @media (min-width: 760px) {
+    .notice:has(> button) {
+      padding-inline-start: calc(var(--gutter) + 2rem);
+    }
   }
 
   .site-header-inner {
@@ -782,6 +886,12 @@
 
   /* Header: centred */
 
+  @media (min-width: 760px) {
+    .site[data-header="centered"] {
+      --header: 7rem;
+    }
+  }
+
   @container page (min-width: 760px) {
     [data-header="centered"] .site-header-inner {
       display: grid;
@@ -813,10 +923,18 @@
 
   /* Header: floating */
 
+  .site[data-header="pill"] {
+    --header: 5rem;
+  }
+
   [data-header="pill"] > .site-header {
     background: none;
     padding: 0.75rem var(--gutter);
     pointer-events: none;
+  }
+
+  [data-header="pill"][data-overlay="true"]:has(> main > .section:first-child) .site-header-inner {
+    margin-top: 0.75rem;
   }
 
   [data-header="pill"] .site-header-inner {
@@ -832,13 +950,36 @@
     pointer-events: auto;
   }
 
+  @media (max-width: 759px) {
+    [data-header="pill"] .site-header-inner {
+      gap: 0.75rem;
+    }
+  }
+
   /* Header: sidebar */
 
   @media (min-width: 1020px) {
     .site[data-header="sidebar"] {
       display: grid;
+      --header: 0px;
       grid-template-columns: 15.5rem minmax(0, 1fr);
-      grid-template-rows: 1fr auto;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    [data-header="sidebar"] > :is(.notice, main, .site-footer) {
+      grid-column: 2;
+    }
+
+    [data-header="sidebar"] > .notice {
+      grid-row: 1;
+    }
+
+    [data-header="sidebar"] > main {
+      grid-row: 2;
+    }
+
+    [data-header="sidebar"] > .site-footer {
+      grid-row: 3;
     }
 
     [data-header="sidebar"] > .site-header {
@@ -980,9 +1121,15 @@
     background: none;
   }
 
+  /* Whatever lies under a shaped edge mustn't shine through the section itself. */
+  html:not([data-texture="none"]) .section[data-tone="plain"][data-cut] {
+    background: var(--texture) 0 0 / var(--texture-size, auto) var(--bg);
+  }
+
   .section > .inner {
     padding-inline: var(--inset);
-    padding-block: var(--top, 0) var(--bottom, 0);
+    /* Besides its own space: room for a shaped edge, for a header laid over it, and for the next section's edge. */
+    padding-block: calc(var(--top, 0px) + var(--cut, 0px) + var(--over, 0px)) calc(var(--bottom, 0px) + var(--under, 0px));
   }
 
   .section[data-top="small"] { --top: calc(var(--space) * 0.5); }
@@ -1002,8 +1149,175 @@
     --top: calc(var(--space) * 0.45);
   }
 
-  .section-hero + .section[data-tone="plain"][data-top="normal"] {
+  .section-hero + .section[data-tone="plain"][data-top="normal"],
+  .section[data-backdrop] + .section[data-tone][data-top="normal"],
+  .section + .section[data-tone][data-top="normal"]:is([data-backdrop], [data-cut]) {
     --top: var(--space);
+  }
+
+  .section[data-heading="small"] { --heading-scale: 0.72; }
+  .section[data-heading="large"] { --heading-scale: 1.2; }
+  .section[data-heading="huge"] { --heading-scale: 1.4; }
+
+  @media (min-width: 760px) {
+    .section[data-heading="large"] { --heading-scale: 1.35; }
+    .section[data-heading="huge"] { --heading-scale: 1.9; }
+  }
+
+  /* A picture behind everything */
+
+  .section[data-backdrop] {
+    position: relative;
+    isolation: isolate;
+    /* Quieter shades of the text color would get lost over a picture. */
+    --muted: var(--text);
+    --link: var(--text);
+    --line: color-mix(in srgb, var(--text) 45%, transparent);
+    --surface: color-mix(in srgb, var(--bg) 86%, transparent);
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+  }
+
+  .backdrop > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .backdrop[data-position="top"] > img { object-position: top; }
+  .backdrop[data-position="bottom"] > img { object-position: bottom; }
+
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    opacity: var(--veil);
+  }
+
+  /* Shaped edges: the section reaches up into the one before it, which shows through the gaps. */
+
+  .site {
+    --cut-wide: clamp(1.75rem, 5vw, 5rem);
+    --cut-repeat: clamp(1rem, 2.2vw, 1.75rem);
+  }
+
+  [data-cut="wide"] { --cut: var(--cut-wide); }
+  [data-cut="repeat"] { --cut: var(--cut-repeat); }
+
+  [data-cut] {
+    margin-top: calc(var(--cut) * -1);
+    --cut-width: 100%;
+    mask-image: var(--cut-shape), linear-gradient(#000 0 0);
+    mask-position: top, bottom;
+    /* The drawing is 116 units high, of which the last 16 lie over the rest of the section. */
+    mask-size:
+      var(--cut-width) calc(var(--cut) * 1.16),
+      100% calc(100% - var(--cut));
+    mask-repeat: no-repeat;
+  }
+
+  [data-cut="repeat"] {
+    --cut-width: calc(var(--cut) * var(--cut-ratio));
+    mask-repeat: round no-repeat, no-repeat;
+  }
+
+  .site-footer[data-cut] {
+    padding-top: var(--cut);
+  }
+
+  /* With nothing above it to cut into, the page background shows instead. */
+  .section[data-cut]:first-child {
+    margin-top: 0;
+  }
+
+  /* The one before leaves room, except where its content runs to the very edge on purpose. */
+  .section:has(+ .section[data-cut="wide"]),
+  main:has(+ .site-footer[data-cut="wide"]) > .section:last-child {
+    --under: var(--cut-wide);
+  }
+
+  .section:has(+ .section[data-cut="repeat"]),
+  main:has(+ .site-footer[data-cut="repeat"]) > .section:last-child {
+    --under: var(--cut-repeat);
+  }
+
+  .section[data-bottom="none"] > .inner {
+    padding-bottom: 0;
+  }
+
+  .section-hero[data-bottom="none"] .hero-text {
+    margin-bottom: var(--under, 0px);
+  }
+
+  main:has(+ .site-footer[data-cut="wide"]):not(:has(> .section:last-child)) {
+    padding-bottom: var(--cut-wide);
+  }
+
+  main:has(+ .site-footer[data-cut="repeat"]):not(:has(> .section:last-child)) {
+    padding-bottom: var(--cut-repeat);
+  }
+
+  /* Sections as tall as the screen, or half of it */
+
+  .section:is([data-height="half"], [data-height="screen"]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 50svh;
+  }
+
+  .section[data-height="screen"] {
+    min-height: 100svh;
+  }
+
+  .section[data-height="screen"]:first-child {
+    min-height: calc(100svh - var(--header) - var(--notice, 0px));
+  }
+
+  .site[data-overlay="true"] > main > .section[data-height="screen"]:first-child {
+    min-height: calc(100svh - var(--notice, 0px));
+  }
+
+  .section:is([data-height="half"], [data-height="screen"]) > .inner {
+    width: 100%;
+  }
+
+  .section-hero:is([data-height="half"], [data-height="screen"]) > .inner {
+    flex: 1;
+    display: grid;
+  }
+
+  /* Artwork takes the height that the words leave over: a photo is cropped to it, a name runs on into more shapes. */
+  .section-hero:is([data-height="half"], [data-height="screen"]) .hero:has(.hero-art) {
+    grid-template-rows: 1fr auto;
+  }
+
+  .section-hero:is([data-height="half"], [data-height="screen"]) .hero-art {
+    position: relative;
+  }
+
+  .section-hero:is([data-height="half"], [data-height="screen"]) .hero-art:has(> :is(img, .art)) {
+    min-height: 15rem;
+  }
+
+  .section-hero:is([data-height="half"], [data-height="screen"]) .hero-art > :is(img, .art) {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+    height: 100%;
+    max-height: none;
+  }
+
+  @container page (min-width: 860px) {
+    .section-hero:is([data-height="half"], [data-height="screen"]) :is(.hero-poster, .hero-portrait) {
+      grid-template-rows: 1fr;
+    }
   }
 
   .section[data-width="narrow"] > .inner {
@@ -1175,7 +1489,7 @@
 
   .hero-statement .display {
     max-width: 14em;
-    font-size: calc(clamp(2.75rem, 1rem + 6.4vw, 7rem) * var(--heading-size));
+    font-size: calc(clamp(2.75rem, 1rem + 6.4vw, 7rem) * var(--heading-size) * var(--heading-scale, 1));
   }
 
   .section-hero[data-align="center"] .hero-text {

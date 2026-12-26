@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { newId } from "@/lib/id";
+import { normaliseHex } from "@/lib/theme/color";
 
 /*
  * Every schema here is forgiving on purpose. Documents are read long after they
@@ -20,6 +21,14 @@ export const num = (min: number, max: number, fallback: number) =>
     .transform((n) => Math.min(max, Math.max(min, n)));
 export const oneOf = <const T extends readonly [string, ...string[]]>(values: T, fallback: T[number]) =>
   z.enum(values).catch(fallback as never);
+/** A color as a six-digit hex code. Accepts it the way people type it. */
+export const hex = (fallback: string) =>
+  z
+    .string()
+    .catch(fallback)
+    .transform((value) => normaliseHex(value) ?? fallback);
+/** A calendar day like 2027-03-31, or nothing. */
+export const day = () => z.string().regex(/^\d{4}-\d{2}-\d{2}$/).catch("");
 export const id = () => z.string().min(1).catch(() => newId());
 /** A list that drops broken entries rather than losing the good ones around them. */
 export const listOf = <T extends z.ZodType>(item: T) =>
@@ -59,12 +68,25 @@ export const EMPTY_SEO: SeoValue = { title: "", description: "", image: null, hi
 export const TONES = ["plain", "soft", "accent", "support", "highlight", "ink"] as const;
 export type Tone = (typeof TONES)[number];
 
+/** How the top of a section meets the one before it. The shapes are drawn in src/site/edges.ts. */
+export const EDGES = ["straight", "slant", "slope", "arch", "dip", "wave", "zigzag", "scallops", "blocks"] as const;
+export type Edge = (typeof EDGES)[number];
+
 export const sectionStyle = z.object({
-  tone: oneOf(TONES, "plain"),
+  /** "custom" uses `color`. */
+  tone: oneOf([...TONES, "custom"], "plain"),
+  color: hex("#cfe0f5"),
+  /** A picture behind everything, with `veil` percent of the background color over it. */
+  image: imageValue,
+  veil: num(0, 100, 65),
+  position: oneOf(["top", "center", "bottom"], "center"),
+  edge: oneOf(EDGES, "straight"),
+  width: oneOf(["narrow", "normal", "wide", "full"], "normal"),
+  height: oneOf(["auto", "half", "screen"], "auto"),
   top: oneOf(["none", "small", "normal", "large"], "normal"),
   bottom: oneOf(["none", "small", "normal", "large"], "normal"),
-  width: oneOf(["narrow", "normal", "wide", "full"], "normal"),
   align: oneOf(["start", "center"], "start"),
+  heading: oneOf(["small", "normal", "large", "huge"], "normal"),
   show: oneOf(["all", "desktop", "mobile"], "all"),
   anchor: str(),
   className: str(),

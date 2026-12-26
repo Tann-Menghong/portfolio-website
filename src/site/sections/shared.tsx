@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import type { LinkValue, Tone } from "@/lib/content/values";
+import type { LinkValue, SectionStyle } from "@/lib/content/values";
 import { editable, words, type RenderContext } from "../context";
 import { Lines, TextLink } from "../ui/parts";
 
 /** The first section on a page carries its h1; every later section heading is an h2. */
 export type HeadingTag = "h1" | "h2";
 
-export type SectionViewProps<P> = { props: P; ctx: RenderContext; as: HeadingTag; id: string; tone?: Tone };
+export type SectionViewProps<P> = { props: P; ctx: RenderContext; as: HeadingTag; id: string; look: SectionStyle };
 
 export function SectionHead({
   heading,

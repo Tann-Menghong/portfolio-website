@@ -1,8 +1,12 @@
-import { memo, type ComponentType } from "react";
+import { memo, type ComponentType, type CSSProperties } from "react";
 import type { Section, SectionType } from "@/lib/content/sections";
+import type { SectionStyle } from "@/lib/content/values";
 import { embedFor } from "@/lib/embeds";
+import { ownTone } from "@/lib/theme/css";
+import type { Theme } from "@/lib/theme/schema";
 import type { RenderContext } from "../context";
-import { cx } from "../ui/parts";
+import { edgeProps } from "../edges";
+import { cx, Picture } from "../ui/parts";
 import { About, Levels, People, Skills, Text, Timeline } from "./about";
 import { Columns, Contact, Cta, Divider, Downloads, Faq, Html, Links, Marquee } from "./blocks";
 import { chooseEmbed, Compare, EmbedSection, Gallery, PictureSection, Video } from "./media";
@@ -44,10 +48,22 @@ const VIEWS = {
   divider: Divider,
 } satisfies { [T in SectionType]: ComponentType<never> };
 
+/** Tokens for a background color that belongs to this section alone. */
+function ownColors({ tone, color, image }: SectionStyle, theme: Theme): Record<`--${string}`, string> {
+  if (tone !== "custom") return {};
+  const tokens = ownTone(color, theme);
+  if (!image) return tokens;
+  // Over a picture, the stylesheet sets the quieter shades itself.
+  const { "--bg": bg, "--text": text, "--accent": accent, "--on-accent": onAccent } = tokens;
+  return { "--bg": bg, "--text": text, "--accent": accent, "--on-accent": onAccent };
+}
+
 /** Memoised so that typing in the editor only redraws the section being changed. */
-const SectionBlock = memo(function SectionBlock({ section, ctx, first }: { section: Section; ctx: RenderContext; first: boolean }) {
+const SectionBlock = memo(function SectionBlock({ section, ctx, titled, opens }: { section: Section; ctx: RenderContext; titled: boolean; opens: boolean }) {
   const { style } = section;
   const View = VIEWS[section.type] as ComponentType<SectionViewProps<unknown>>;
+  const { style: edge, ...cut } = edgeProps(style.edge);
+  const colors = ownColors(style, ctx.site.theme);
   return (
     <section
       id={style.anchor || undefined}
@@ -56,12 +72,26 @@ const SectionBlock = memo(function SectionBlock({ section, ctx, first }: { secti
       data-top={style.top}
       data-bottom={style.bottom}
       data-width={style.width}
+      data-height={style.height}
       data-align={style.align}
+      data-heading={style.heading}
       data-show={style.show}
+      {...cut}
+      data-backdrop={style.image ? "" : undefined}
       data-section={ctx.preview ? section.id : undefined}
+      style={{ ...colors, ...edge } as CSSProperties}
     >
+      {/* A header laid over this section borrows its colors, and can't see the ones set here. */}
+      {opens && ctx.site.header.overlay && style.tone === "custom" && (
+        <style>{`:root{${Object.entries(colors).map(([name, value]) => `${name.replace("--", "--own-")}:${value}`).join(";")}}`}</style>
+      )}
+      {style.image && (
+        <div className="backdrop" data-position={style.position} style={{ "--veil": style.veil / 100 } as CSSProperties} aria-hidden="true">
+          <Picture image={{ ...style.image, alt: "" }} eager={opens} />
+        </div>
+      )}
       <div className="inner">
-        <View props={section.props} ctx={ctx} as={first ? "h1" : "h2"} id={section.id} tone={style.tone} />
+        <View props={section.props} ctx={ctx} as={titled ? "h1" : "h2"} id={section.id} look={style} />
       </div>
     </section>
   );
@@ -110,7 +140,7 @@ export function PageSections({ sections, ctx }: { sections: Section[]; ctx: Rend
   const opening = firstTitled(open);
   const visible = ctx.preview ? open : open.filter((s) => !isEmpty(s, ctx, s.id === opening));
   const lead = firstTitled(visible);
-  return visible.map((section) => (
-    <SectionBlock key={section.id} section={section} ctx={ctx} first={section.id === lead} />
+  return visible.map((section, i) => (
+    <SectionBlock key={section.id} section={section} ctx={ctx} titled={section.id === lead} opens={i === 0} />
   ));
 }

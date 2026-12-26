@@ -40,6 +40,11 @@
   container-type: inline-size;
 }
 
+.poster.spare {
+  height: 0;
+  grid-auto-rows: max-content;
+}
+
 .strip {
   display: flex;
   justify-content: center;

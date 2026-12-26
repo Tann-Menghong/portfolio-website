@@ -201,7 +201,7 @@ export function Steps({ props, ctx, as }: SectionViewProps<SectionProps<"steps">
   );
 }
 
-export function Pricing({ props, ctx, as, tone }: SectionViewProps<SectionProps<"pricing">>) {
+export function Pricing({ props, ctx, as, look: { tone } }: SectionViewProps<SectionProps<"pricing">>) {
   return (
     <>
       <SectionHead heading={props.heading} intro={props.intro} ctx={ctx} as={as} />
@@ -213,7 +213,7 @@ export function Pricing({ props, ctx, as, tone }: SectionViewProps<SectionProps<
               key={item.id}
               className={cx("package", "boxed", item.featured && "package-featured")}
               // On a band of accent color, standing out means the opposite.
-              data-tone={item.featured ? (tone === "accent" ? "plain" : "accent") : undefined}
+              data-tone={item.featured ? (tone === "accent" || tone === "custom" ? "plain" : "accent") : undefined}
               {...editable(ctx, "items", item.id)}
             >
               {item.featured && item.badge && (

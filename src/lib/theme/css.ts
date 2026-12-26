@@ -32,8 +32,10 @@ function surfaceOn(bg: string, text: string): string {
   return mix(bg, luminance(text) > luminance(bg) ? "#000000" : "#ffffff", 0.08);
 }
 
-export function toneTokens(tone: Tone, p: Palette) {
-  const bg = groundFor(tone, p);
+export const toneTokens = (tone: Tone, p: Palette) => tokensOn(groundFor(tone, p), p);
+
+/** Readable text, lines and accents for any background, picked from the palette where they fit. */
+export function tokensOn(bg: string, p: Palette) {
   const text = readableOn(bg, [p.text, p.bg], 5);
   const surface = surfaceOn(bg, text);
   const accent = [p.accent, p.highlight, p.support].find((c) => contrast(c, bg) >= 3) ?? text;
@@ -49,6 +51,11 @@ export function toneTokens(tone: Tone, p: Palette) {
     "on-accent": readableOn(accent, [p.bg, p.text], 4.5),
     link: ensureContrast(accent, hardest, text, 4.55),
   };
+}
+
+/** The same tokens for a color chosen for one section. It looks the same in light and dark mode. */
+export function ownTone(color: string, theme: Theme): Record<`--${string}`, string> {
+  return Object.fromEntries(Object.entries(tokensOn(color, theme.light)).map(([token, value]) => [`--${token}`, value]));
 }
 
 export function artColors(p: Palette): Record<ArtColor, string> {

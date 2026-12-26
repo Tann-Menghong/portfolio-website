@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { ArrowLeft, ChevronRight, Copy, Ellipsis, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { FieldForm, type FieldFocus } from "@/admin/fields/form";
+import { FieldForm, FieldGroups, type FieldFocus } from "@/admin/fields/form";
 import { Button, IconButton } from "@/admin/ui/button";
 import { Segmented } from "@/admin/ui/form";
 import { Menu } from "@/admin/ui/overlay";
@@ -11,7 +11,7 @@ import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
 import type { Field } from "@/lib/content/fields";
 import { SECTIONS, sectionTitle, type Section } from "@/lib/content/sections";
 import type { Design } from "@/lib/content/site";
-import { STYLE_FIELDS, FOOTER_FIELDS, HEADER_FIELDS } from "./design-fields";
+import { FOOTER_GROUPS, HEADER_GROUPS, STYLE_GROUPS } from "./design-fields";
 import { FOOTER, HEADER, type Target } from "./protocol";
 
 export type SectionTools = {
@@ -159,7 +159,7 @@ export function SectionForm({
         {tab === "content" ? (
           <FieldForm fields={fields as readonly Field[]} value={section.props as Record<string, unknown>} onChange={onProps} focus={focus} />
         ) : (
-          <FieldForm fields={STYLE_FIELDS} value={section.style} onChange={onStyle} />
+          <FieldGroups groups={STYLE_GROUPS} value={section.style} onChange={onStyle} />
         )}
       </div>
     </>
@@ -169,11 +169,13 @@ export function SectionForm({
 export function PartForm({
   part,
   design,
+  focus,
   onChange,
   onBack,
 }: {
   part: "header" | "footer";
   design: Design;
+  focus: FieldFocus | null;
   onChange: (name: string, value: unknown) => void;
   onBack: () => void;
 }) {
@@ -181,11 +183,7 @@ export function PartForm({
     <>
       <PartHeader title={part === "header" ? "Header" : "Footer"} note="Changes show on every page" onBack={onBack} />
       <div className="p-4">
-        {part === "header" ? (
-          <FieldForm fields={HEADER_FIELDS} value={design.header} onChange={onChange} />
-        ) : (
-          <FieldForm fields={FOOTER_FIELDS} value={design.footer} onChange={onChange} />
-        )}
+        <FieldGroups groups={part === "header" ? HEADER_GROUPS : FOOTER_GROUPS} value={design[part]} onChange={onChange} focus={focus} />
       </div>
     </>
   );

@@ -377,6 +377,7 @@ export function Editor({ id, doc: initial, readAt, site: savedSite, catalog, pag
               <PartForm
                 part={target === HEADER ? "header" : "footer"}
                 design={design}
+                focus={focus}
                 onChange={(name, value) => patchPart(target === HEADER ? "header" : "footer", name, value)}
                 onBack={() => select(null)}
               />

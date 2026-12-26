@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
+import type { Tone } from "@/lib/content/values";
 import { fillIn } from "@/lib/text";
 import { NameBand } from "../art/art";
 import { composeName, columnsForName } from "../art/mosaic";
-import type { RenderContext } from "../context";
+import { editable, type RenderContext } from "../context";
+import { edgeProps } from "../edges";
 import { ModeToggle } from "../islands/mode-toggle";
 import { MobileMenu, NavLinks } from "../islands/nav";
 import { Picture, SmartLink, Socials } from "../ui/parts";
+import { Notice } from "./notice";
 
 /** The first letter of the owner's poster, small enough to sit beside a name. */
 export function LogoTile({ ctx }: { ctx: RenderContext }) {
@@ -28,7 +31,7 @@ function Logo({ ctx }: { ctx: RenderContext }) {
   const { header, identity } = ctx.site;
   const image = header.logo === "image" ? header.logoImage : null;
   return (
-    <SmartLink href="/" className="logo">
+    <SmartLink href="/" className="logo" {...editable(ctx, "logo")}>
       {image ? (
         <span className="logo-image" style={{ height: header.logoHeight }}>
           <Picture image={{ ...image, alt: image.alt || identity.name }} eager sizes="240px" />
@@ -43,18 +46,18 @@ function Logo({ ctx }: { ctx: RenderContext }) {
   );
 }
 
-function Header({ ctx }: { ctx: RenderContext }) {
+function Header({ ctx, tone }: { ctx: RenderContext; tone: Tone }) {
   const { header, labels, theme, identity } = ctx.site;
   const button = header.buttonLabel && header.buttonHref && (
-    <SmartLink href={header.buttonHref} className="btn btn-small">
+    <SmartLink href={header.buttonHref} className="btn btn-small" {...editable(ctx, "buttonLabel")}>
       {header.buttonLabel}
     </SmartLink>
   );
   return (
-    <header className="site-header" data-tone="plain" data-part={ctx.preview ? "header" : undefined}>
+    <header className="site-header" data-tone={tone} data-part={ctx.preview ? "header" : undefined}>
       <div className="site-header-inner">
         <Logo ctx={ctx} />
-        <nav className="site-nav">
+        <nav className="site-nav" {...editable(ctx, "links")}>
           <NavLinks links={header.links} />
         </nav>
         <div className="site-header-end">
@@ -81,6 +84,7 @@ function Footer({ ctx }: { ctx: RenderContext }) {
       className="site-footer"
       data-tone={footer.tone}
       data-layout={footer.layout}
+      {...edgeProps(footer.edge)}
       data-part={ctx.preview ? "footer" : undefined}
     >
       {footer.layout === "poster" && <NameBand name={identity.name} pairs={ctx.pairs} />}
@@ -88,17 +92,25 @@ function Footer({ ctx }: { ctx: RenderContext }) {
         {footer.layout === "columns" && (
           <div className="footer-about">
             <strong>{identity.name}</strong>
-            {(footer.text || identity.role) && <p>{footer.text || identity.role}</p>}
+            {(footer.text || identity.role) && <p {...editable(ctx, "text")}>{footer.text || identity.role}</p>}
           </div>
         )}
-        {footer.layout !== "columns" && footer.text && <p className="footer-text">{footer.text}</p>}
+        {footer.layout !== "columns" && footer.text && (
+          <p className="footer-text" {...editable(ctx, "text")}>
+            {footer.text}
+          </p>
+        )}
         {links.length > 0 && (
-          <nav className="footer-links">
+          <nav className="footer-links" {...editable(ctx, "links")}>
             <NavLinks links={links} />
           </nav>
         )}
         {footer.showSocials && <Socials identity={identity} />}
-        {copyright && <p className="copyright">{copyright}</p>}
+        {copyright && (
+          <p className="copyright" {...editable(ctx, "copyright")}>
+            {copyright}
+          </p>
+        )}
       </div>
     </footer>
   );
@@ -107,12 +119,15 @@ function Footer({ ctx }: { ctx: RenderContext }) {
 /** Header, page and footer. Used by the public layout and by the editor's preview. */
 export function SiteFrame({ ctx, children }: { ctx: RenderContext; children: ReactNode }) {
   const { header, labels } = ctx.site;
+  const overlay = header.overlay && header.layout !== "sidebar";
   return (
-    <div className="site" data-header={header.layout} data-sticky={header.sticky}>
+    <div className="site" data-header={header.layout} data-sticky={header.sticky} data-overlay={overlay}>
       <a className="skip" href="#content">
         {labels.skip}
       </a>
-      <Header ctx={ctx} />
+      <Notice ctx={ctx} />
+      {/* Laid over a section, the header takes that section's colors, unless it floats in a box of its own. */}
+      <Header ctx={ctx} tone={overlay && header.layout !== "pill" ? "plain" : header.tone} />
       <main id="content" tabIndex={-1}>
         {children}
       </main>

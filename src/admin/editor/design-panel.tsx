@@ -1,13 +1,14 @@
 "use client";
 
 import { ChevronDown, WandSparkles } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { artVars } from "@/admin/art-vars";
+import { ColorInput } from "@/admin/fields/color";
 import { FieldForm } from "@/admin/fields/form";
 import { PRESET_FONT_CSS, PresetFace } from "@/admin/preset-face";
 import { Button } from "@/admin/ui/button";
-import { Input, Segmented } from "@/admin/ui/form";
-import { counterpart, normaliseHex } from "@/lib/theme/color";
+import { Segmented } from "@/admin/ui/form";
+import { counterpart } from "@/lib/theme/color";
 import { artPairs, toneTokens } from "@/lib/theme/css";
 import { PRESETS } from "@/lib/theme/presets";
 import { ART_STYLES, type ArtStyle, type Palette, type Theme } from "@/lib/theme/schema";
@@ -136,32 +137,6 @@ function notesFor(palette: Palette): string[] {
     accent !== palette.accent && "The accent is too close to the page color to stand out, so buttons use another of your colors here.",
     accent === palette.accent && link !== accent && "Links use a stronger shade of the accent, so small text stays readable.",
   ].filter((note) => note !== false);
-}
-
-function ColorInput({ label, help, value, onChange }: { label: string; help: string; value: string; onChange: (hex: string) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <div className="flex items-center gap-3">
-      <input type="color" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="swatch size-9 shrink-0" />
-      <span className="min-w-0 flex-1 leading-tight">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-xs text-dim">{help}</span>
-      </span>
-      <Input
-        aria-label={`${label}, as a hex code`}
-        value={draft ?? value}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          const hex = normaliseHex(event.target.value);
-          if (hex) onChange(hex);
-        }}
-        onBlur={() => setDraft(null)}
-        spellCheck={false}
-        maxLength={7}
-        className="!w-24 shrink-0 font-mono !text-sm"
-      />
-    </div>
-  );
 }
 
 const ART_NAMES: Record<ArtStyle, string> = { tiles: "Tiles", weave: "Weave", arcs: "Arcs", bars: "Bars", dots: "Dots", waves: "Waves" };

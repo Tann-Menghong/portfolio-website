@@ -67,10 +67,13 @@ function colour(
   cols: number,
   rng: Rng,
   pairs: readonly ArtPair[],
+  /** Full rows that these come after, so the two don't bleed into each other either. */
+  before: Tile[] = [],
 ): Tile[] {
-  const tiles: Tile[] = [];
+  const tiles = [...before];
   const used = new Map<ArtPair, number>();
-  shapes.forEach((shape, i) => {
+  shapes.forEach((shape, index) => {
+    const i = before.length + index;
     const neighbours = [i % cols ? tiles[i - 1] : null, i >= cols ? tiles[i - cols] : null].filter((t) => t !== null);
     let best = pairs[0];
     let bestScore = Infinity;
@@ -91,7 +94,7 @@ function colour(
     used.set(best, (used.get(best) ?? 0) + 1);
     tiles.push({ ...shape, ground: best[0], figure: best[1] });
   });
-  return tiles;
+  return tiles.slice(before.length);
 }
 
 /**
@@ -136,11 +139,16 @@ export function columnsForName(name: string, kind: keyof typeof FITS = "poster")
   return best;
 }
 
-/** Spell a name across the grid, padded with shapes. */
+/** Spell a name across the grid, padded with shapes. Spare rows of shapes can follow it, in a list of their own. */
 export function composeName(
   name: string,
-  { cols, minRows = 1, pairs = DEFAULT_PAIRS }: { cols: number; minRows?: number; pairs?: readonly ArtPair[] },
-): { cols: number; rows: number; tiles: Tile[] } {
+  {
+    cols,
+    minRows = 1,
+    spareRows = 0,
+    pairs = DEFAULT_PAIRS,
+  }: { cols: number; minRows?: number; spareRows?: number; pairs?: readonly ArtPair[] },
+): { cols: number; rows: number; tiles: Tile[]; spare: Tile[] } {
   const rng = createRng(name || "portfolio");
   const shapes: Pick<Tile, "path" | "text" | "letter" | "rotate">[] = [];
   for (const line of linesOf(name, cols)) {
@@ -148,7 +156,9 @@ export function composeName(
     while (shapes.length % cols) shapes.push(fillerTile(rng));
   }
   while (shapes.length < cols * minRows) shapes.push(fillerTile(rng));
-  return { cols, rows: shapes.length / cols, tiles: colour(shapes, cols, rng, pairs) };
+  const tiles = colour(shapes, cols, rng, pairs);
+  const more = Array.from({ length: spareRows * cols }, () => fillerTile(rng));
+  return { cols, rows: shapes.length / cols, tiles, spare: colour(more, cols, rng, pairs, tiles) };
 }
 
 /** A purely abstract mosaic, used for covers. */

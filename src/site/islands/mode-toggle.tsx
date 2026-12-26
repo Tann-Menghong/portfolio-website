@@ -1,22 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { MODE_KEY } from "../mode";
-
-function remembered(): string | null {
-  try {
-    return localStorage.getItem(MODE_KEY);
-  } catch {
-    // Private windows may refuse storage.
-    return null;
-  }
-}
+import { MODE_KEY, recall, remember } from "../remember";
 
 /** The stylesheet decides which colours show, so this never disagrees with the page. */
 export function ModeToggle({ label }: { label: string }) {
   useEffect(() => {
     // Error pages are drawn in the browser, where the script in <head> never ran.
-    const mode = remembered();
+    const mode = recall(MODE_KEY);
     if (mode) document.documentElement.dataset.mode = mode;
   }, []);
 
@@ -24,11 +15,7 @@ export function ModeToggle({ label }: { label: string }) {
     const root = document.documentElement;
     const dark = getComputedStyle(root).colorScheme.includes("dark");
     root.dataset.mode = dark ? "light" : "dark";
-    try {
-      localStorage.setItem(MODE_KEY, root.dataset.mode);
-    } catch {
-      // The choice still applies to this page.
-    }
+    remember(MODE_KEY, root.dataset.mode);
   }
 
   return (

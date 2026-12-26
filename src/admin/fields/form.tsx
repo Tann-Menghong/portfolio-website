@@ -8,9 +8,11 @@ import { useMediaPicker } from "@/admin/media/shared";
 import { Button, IconButton } from "@/admin/ui/button";
 import { Field as Row, Input, Segmented, Select, Slider, Switch, Textarea } from "@/admin/ui/form";
 import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
-import type { Field } from "@/lib/content/fields";
-import type { ImageValue, LinkValue } from "@/lib/content/values";
+import type { Field, FieldGroup } from "@/lib/content/fields";
+import type { Edge, ImageValue, LinkValue } from "@/lib/content/values";
 import { newId } from "@/lib/id";
+import { ColorInput } from "./color";
+import { EdgeInput } from "./edge";
 import { HrefInput, LinkInput } from "./link";
 import { FileInput, ImageInput } from "./pictures";
 import { RichInput } from "./rich";
@@ -42,6 +44,21 @@ export function FieldForm({
           </Focusable>
         ),
       )}
+    </div>
+  );
+}
+
+/** The same, in parts with a heading each. A part with nothing to show is left out. */
+export function FieldGroups({ groups, ...form }: { groups: readonly FieldGroup[] } & Omit<Parameters<typeof FieldForm>[0], "fields">) {
+  const shown = groups.filter((group) => group.fields.some((field) => !field.when || field.when(form.value)));
+  return (
+    <div className="grid gap-6">
+      {shown.map(({ title, fields }) => (
+        <section key={title} aria-label={title} className="grid gap-4 border-t pt-5 first:border-t-0 first:pt-0">
+          <h3 className="font-semibold">{title}</h3>
+          <FieldForm {...form} fields={fields} />
+        </section>
+      ))}
     </div>
   );
 }
@@ -85,11 +102,18 @@ function Control({ field, value, onChange, focus }: { field: Field; value: unkno
       return <LinkInput label={field.label} help={field.help} value={value as LinkValue} onChange={onChange} />;
     case "list":
       return <ListInput field={field} value={(value as Values[]) ?? []} onChange={onChange} focus={focus} />;
+    case "color":
+      return <ColorInput label={field.label} help={field.help} value={text} onChange={onChange} />;
     case "choice":
+    case "edge":
       return (
         <div className="grid gap-1.5">
           <span className="text-sm font-medium">{field.label}</span>
-          <Segmented label={field.label} options={field.options} value={text} onChange={onChange} />
+          {field.kind === "edge" ? (
+            <EdgeInput label={field.label} value={text as Edge} onChange={onChange} />
+          ) : (
+            <Segmented label={field.label} options={field.options} value={text} onChange={onChange} />
+          )}
           {field.help && <p className="text-sm text-dim">{field.help}</p>}
         </div>
       );
@@ -117,6 +141,8 @@ function Control({ field, value, onChange, focus }: { field: Field; value: unkno
             switch (field.kind) {
               case "text":
                 return <Input {...ids} value={text} onChange={(event) => onChange(event.target.value)} placeholder={field.placeholder} />;
+              case "date":
+                return <Input {...ids} type="date" value={text} onChange={(event) => onChange(event.target.value)} />;
               case "textarea":
                 return <Textarea {...ids} value={text} onChange={(event) => onChange(event.target.value)} placeholder={field.placeholder} rows={field.rows} />;
               case "code":

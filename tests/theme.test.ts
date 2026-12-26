@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrast, counterpart, luminance, mix, normaliseHex } from "@/lib/theme/color";
-import { artPairs, themeCss, toneTokens } from "@/lib/theme/css";
+import { artPairs, ownTone, themeCss, tokensOn, toneTokens } from "@/lib/theme/css";
 import { PRESETS } from "@/lib/theme/presets";
 import { themeSchema, type Palette } from "@/lib/theme/schema";
 import { TONES } from "@/lib/content/values";
@@ -9,21 +9,22 @@ import { createRng } from "@/site/art/random";
 /** WCAG AA for body text. */
 const READABLE = 4.5;
 
-function checkPalette(name: string, palette: Palette) {
-  for (const tone of TONES) {
-    const t = toneTokens(tone, palette);
-    const pairs: [string, string, string][] = [
-      ["text", t.text, t.bg],
-      ["text on a card", t.text, t.surface],
-      ["muted text", t.muted, t.bg],
-      ["muted text on a card", t.muted, t.surface],
-      ["links", t.link, t.bg],
-      ["button text", t["on-accent"], t.accent],
-    ];
-    for (const [what, color, ground] of pairs) {
-      expect(contrast(color, ground), `${name}, ${tone}: ${what} ${color} on ${ground}`).toBeGreaterThanOrEqual(READABLE);
-    }
+function checkTokens(name: string, t: ReturnType<typeof tokensOn>) {
+  const pairs: [string, string, string][] = [
+    ["text", t.text, t.bg],
+    ["text on a card", t.text, t.surface],
+    ["muted text", t.muted, t.bg],
+    ["muted text on a card", t.muted, t.surface],
+    ["links", t.link, t.bg],
+    ["button text", t["on-accent"], t.accent],
+  ];
+  for (const [what, color, ground] of pairs) {
+    expect(contrast(color, ground), `${name}: ${what} ${color} on ${ground}`).toBeGreaterThanOrEqual(READABLE);
   }
+}
+
+function checkPalette(name: string, palette: Palette) {
+  for (const tone of TONES) checkTokens(`${name}, ${tone}`, toneTokens(tone, palette));
 }
 
 describe("theme colors", () => {
@@ -37,6 +38,17 @@ describe("theme colors", () => {
     const color = () => `#${Math.floor(rng() * 0xffffff).toString(16).padStart(6, "0")}`;
     for (let i = 0; i < 400; i++) {
       checkPalette(`random ${i}`, { bg: color(), text: color(), accent: color(), support: color(), highlight: color() });
+    }
+  });
+
+  it("stays readable on a color chosen for one section", () => {
+    const rng = createRng("any section");
+    for (const { name, theme } of PRESETS) {
+      for (let i = 0; i < 60; i++) {
+        const color = `#${Math.floor(rng() * 0xffffff).toString(16).padStart(6, "0")}`;
+        checkTokens(`${name} on ${color}`, tokensOn(color, theme.light));
+      }
+      expect(ownTone("#0f4c5c", theme)).toMatchObject({ "--bg": "#0f4c5c", "--on-accent": expect.stringMatching(/^#[0-9a-f]{6}$/) });
     }
   });
 

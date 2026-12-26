@@ -1,14 +1,16 @@
 import type { SectionProps } from "@/lib/content/sections";
 import { NameBand, NamePoster, Pattern } from "../art/art";
-import { editable, words, type RenderContext } from "../context";
+import { editable, words } from "../context";
 import { Availability, ButtonLink, cx, Lines, Picture, Socials, TextLink } from "../ui/parts";
-import type { HeadingTag } from "./shared";
+import type { SectionViewProps } from "./shared";
 
-export function Hero({ props, ctx, as: Heading }: { props: SectionProps<"hero">; ctx: RenderContext; as: HeadingTag }) {
+export function Hero({ props, ctx, as: Heading, look }: SectionViewProps<SectionProps<"hero">>) {
   const { identity, theme } = ctx.site;
   const photo = props.image ?? (props.layout === "portrait" ? identity.photo : null);
   const hasArt = props.layout !== "statement";
   const letters = props.artText.trim() || identity.name;
+  // Enough to fill a tall screen below the name.
+  const spareRows = look.height === "auto" ? 0 : 10;
 
   return (
     <div className={cx("hero", `hero-${props.layout}`)}>
@@ -41,9 +43,9 @@ export function Hero({ props, ctx, as: Heading }: { props: SectionProps<"hero">;
           ) : props.art === "pattern" ? (
             <Pattern seed={letters} style={theme.art} pairs={ctx.pairs} />
           ) : props.layout === "banner" ? (
-            <NameBand name={letters} pairs={ctx.pairs} />
+            <NameBand name={letters} pairs={ctx.pairs} spareRows={spareRows} />
           ) : (
-            <NamePoster name={letters} pairs={ctx.pairs} />
+            <NamePoster name={letters} pairs={ctx.pairs} spareRows={spareRows} />
           )}
         </div>
       )}

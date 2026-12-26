@@ -10,7 +10,8 @@ import { themeAttributes } from "@/lib/theme/css";
 import { SiteFrame } from "@/site/frame/frame";
 import { ThemeStyles } from "@/site/frame/styles";
 import { textDirection } from "@/lib/text";
-import { MODE_SCRIPT } from "@/site/mode";
+import { hasNotice } from "@/site/frame/notice";
+import { rememberScript } from "@/site/remember";
 import { CountView } from "@/site/islands/visit";
 import "@/site/site.css";
 
@@ -40,14 +41,15 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   if (!(await hasOwner())) redirect("/admin/setup");
 
   const ctx = await getContext();
-  const { theme, seo, advanced } = ctx.site;
+  const { theme, seo, advanced, header } = ctx.site;
   const language = seo.language || "en";
+  const remembered = rememberScript({ mode: theme.modeToggle, notice: header.noticeClose && hasNotice(ctx.site) });
 
   return (
     <html lang={language} dir={textDirection(language)} {...themeAttributes(theme)} suppressHydrationWarning>
       <head>
         <ThemeStyles theme={theme} />
-        {theme.modeToggle && <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />}
+        {remembered && <script dangerouslySetInnerHTML={{ __html: remembered }} />}
         {headElements(advanced.headHtml)}
       </head>
       <body>

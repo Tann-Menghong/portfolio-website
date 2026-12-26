@@ -89,5 +89,11 @@ export function isTimeZone(name: string): boolean {
   }
 }
 
+/** Today's date where the site's owner is, as 2027-03-31. An empty time zone means UTC. */
+export function dayIn(timeZone: string, now = new Date()): string {
+  // Swedish dates are written year first, which also puts them in order.
+  return new Intl.DateTimeFormat("sv", { timeZone: timeZone || "UTC" }).format(now);
+}
+
 /** The site's address as people read it aloud, for previews in the admin. */
 export const siteHost = (siteUrl: string) => siteUrl.replace(/^https?:\/\//, "") || "your-site.com";
