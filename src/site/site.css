@@ -186,6 +186,7 @@
 
   button,
   input,
+  select,
   textarea {
     font: inherit;
     color: inherit;
@@ -2588,14 +2589,178 @@
     }
   }
 
-  .form label {
+  .form label,
+  .field {
     display: grid;
     align-content: start;
     gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .form label,
+  .field legend {
+    padding: 0;
     font-weight: 500;
   }
 
+  .form small {
+    display: inline;
+    color: var(--muted);
+    font-size: 0.9375em;
+    font-weight: 400;
+  }
+
+  .field > label:not(.option) {
+    display: block;
+  }
+
+  /* Two next to each other line up at the bottom, however long their questions are. */
+  .field:not(fieldset, .wide) {
+    align-content: end;
+  }
+
+  fieldset:not(.wide) + .field:not(fieldset, .wide),
+  .field:not(fieldset, .wide):has(+ fieldset:not(.wide)) {
+    align-content: start;
+  }
+
+  fieldset.field {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .field legend {
+    margin-bottom: 0.4rem;
+  }
+
+  .field-help {
+    color: var(--muted);
+    font-size: 0.9375em;
+  }
+
+  .field-problem {
+    font-size: 0.9375em;
+    font-weight: 600;
+  }
+
+  .form [data-problem] :is(input, select, textarea):not(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -1px;
+  }
+
+  .form-title {
+    margin-top: 0.75rem;
+  }
+
+  .form-title p {
+    margin-top: 0.35rem;
+    color: var(--muted);
+  }
+
+  .form .option {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.7em;
+    align-items: start;
+    padding-block: 0.3em;
+    font-weight: 400;
+    cursor: pointer;
+  }
+
+  /* Drawn here rather than by the browser, which only knows the page's own background. */
+  .form .option input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    width: 1.35em;
+    height: 1.35em;
+    min-height: 0;
+    margin-top: 0.12em;
+    padding: 0;
+    border-radius: min(var(--radius-small), 0.35em);
+    cursor: pointer;
+  }
+
+  .form .option input::before {
+    content: "";
+    width: 0.8em;
+    height: 0.8em;
+    background: var(--on-accent);
+    clip-path: polygon(12% 48%, 0 62%, 38% 98%, 100% 18%, 86% 6%, 37% 72%);
+    transform: scale(0);
+    transition: transform 0.12s;
+  }
+
+  .form .option input[type="radio"],
+  .form .option input[type="radio"]::before {
+    border-radius: 50%;
+  }
+
+  .form .option input[type="radio"]::before {
+    width: 0.55em;
+    height: 0.55em;
+    clip-path: none;
+  }
+
+  .form .option input:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .form .option input:checked::before {
+    transform: none;
+  }
+
+  @media (forced-colors: active) {
+    .form .option input {
+      appearance: auto;
+    }
+  }
+
+  .select {
+    position: relative;
+    display: block;
+  }
+
+  .select::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 1.15em;
+    top: 50%;
+    width: 0.5em;
+    height: 0.5em;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  .form select {
+    appearance: none;
+    padding-inline-end: 2.6em;
+    text-overflow: ellipsis;
+  }
+
+  /* The open menu belongs to the system, which would put light words on its own white. */
+  .form option {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .form input::-webkit-datetime-edit-fields-wrapper {
+    padding-block: 0;
+  }
+
+  .form input::-webkit-calendar-picker-indicator {
+    width: 1.1em;
+    height: 1.1em;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M3 5h18v16H3zM3 10h18M8 2v5M16 2v5'/%3E%3C/svg%3E") center / contain no-repeat;
+    cursor: pointer;
+  }
+
   .form input,
+  .form select,
   .form textarea {
     width: 100%;
     min-height: 3rem;
@@ -2608,6 +2773,7 @@
   }
 
   .form input:hover,
+  .form select:hover,
   .form textarea:hover {
     border-color: var(--text);
   }
@@ -2618,7 +2784,8 @@
   }
 
   .form .btn {
-    justify-self: start;
+    place-self: end start;
+    min-height: 3.1em;
   }
 
   .form-problem {
@@ -2634,6 +2801,7 @@
     font-weight: var(--heading-weight);
     letter-spacing: calc(var(--heading-tracking) * 0.6);
     line-height: 1.3;
+    white-space: pre-line;
   }
 
   .form-sent:focus,

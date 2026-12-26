@@ -1,5 +1,6 @@
 import { index, integer, primaryKey, sqliteTable, text, blob } from "drizzle-orm/sqlite-core";
 import type { ImageValue, LinkValue, RawSection, SeoValue } from "@/lib/content/values";
+import type { Answer } from "@/lib/forms";
 
 const id = () => text("id").primaryKey();
 const createdAt = () => integer("created_at", { mode: "timestamp_ms" }).notNull();
@@ -160,6 +161,11 @@ export const messages = sqliteTable(
     email: text("email").notNull(),
     subject: text("subject").notNull().default(""),
     body: text("body").notNull(),
+    /** The form section it was sent from, and what that was called then. Both empty for the contact section. */
+    formId: text("form_id").notNull().default(""),
+    form: text("form").notNull().default(""),
+    /** What was filled in, question by question. The body has the same as plain text. */
+    answers: text("answers", { mode: "json" }).$type<Answer[]>(),
     status: text("status", { enum: ["new", "read", "archived"] }).notNull().default("new"),
     createdAt: createdAt(),
   },

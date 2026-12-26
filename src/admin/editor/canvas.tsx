@@ -161,9 +161,11 @@ export function Canvas() {
     const inOverlay = (event: Event) => overlay.current !== null && event.composedPath().includes(overlay.current);
     const inBox = (event: Event) => event.target instanceof Node && Boolean(typing.current?.box.element.contains(event.target));
 
-    // The cursor stays in the text until the click is complete, so nothing moves away from under the pointer.
     const onDown = (event: MouseEvent) => {
-      if (typing.current && !inBox(event)) event.preventDefault();
+      // The fields of a form are there to look at.
+      const control = event.target instanceof Element && event.target.closest("input, select, textarea");
+      // The cursor stays in the text until the click is complete, so nothing moves away from under the pointer.
+      if (control || (typing.current && !inBox(event))) event.preventDefault();
     };
     // Clicks choose what to edit instead of following links or sending forms.
     const onClick = (event: MouseEvent) => {

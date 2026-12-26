@@ -72,6 +72,16 @@ export const TEMPLATES: Template[] = [
     create: () => [createSection("contact", { heading: "Get in touch" }), createSection("divider")],
   },
   {
+    id: "brief",
+    label: "Project brief",
+    description: "Questions for new clients, with a word on what happens next.",
+    title: "Start a project",
+    create: () => [
+      createSection("form", { layout: "below" }, { width: "narrow" }),
+      createSection("steps", { heading: "What happens next" }, { tone: "soft" }),
+    ],
+  },
+  {
     id: "cv",
     label: "CV",
     description: "Experience, education, skills and languages in one place.",

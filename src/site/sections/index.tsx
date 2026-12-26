@@ -2,13 +2,14 @@ import { memo, type ComponentType, type CSSProperties } from "react";
 import type { Section, SectionType } from "@/lib/content/sections";
 import type { SectionStyle } from "@/lib/content/values";
 import { embedFor } from "@/lib/embeds";
+import { askable } from "@/lib/forms";
 import { ownTone } from "@/lib/theme/css";
 import type { Theme } from "@/lib/theme/schema";
 import type { RenderContext } from "../context";
 import { edgeProps } from "../edges";
 import { cx, Picture } from "../ui/parts";
 import { About, Levels, People, Skills, Text, Timeline } from "./about";
-import { Columns, Contact, Cta, Divider, Downloads, Faq, Html, Links, Marquee } from "./blocks";
+import { Columns, Contact, Cta, Divider, Downloads, Faq, Form, Html, Links, Marquee } from "./blocks";
 import { chooseEmbed, Compare, EmbedSection, Gallery, PictureSection, Video } from "./media";
 import { Hero } from "./opening";
 import { Awards, Logos, Stats, Testimonials } from "./proof";
@@ -40,6 +41,7 @@ const VIEWS = {
   faq: Faq,
   cta: Cta,
   contact: Contact,
+  form: Form,
   links: Links,
   columns: Columns,
   downloads: Downloads,
@@ -120,6 +122,8 @@ function isEmpty(section: Section, ctx: RenderContext, opensPage: boolean): bool
     case "awards":
     case "columns":
       return !opensPage && !section.props.items.length;
+    case "form":
+      return !askable(section.props.questions).some((question) => question.kind !== "title");
     // A page that is about your projects or posts says so even before the first one.
     case "projects":
       return !opensPage && !chooseProjects(section.props, ctx.catalog.projects).length;

@@ -185,18 +185,6 @@ export async function getPostForm(id: string) {
   return row ? { readAt, draft: postDraft.parse({ ...row, publishedAt: chosenDate(row) }) } : null;
 }
 
-/** Newest first. The inbox shows a few hundred at most, which is plenty for one person's site. */
-export async function listMessages(archived: boolean) {
-  const db = await getDb();
-  const rows = await db
-    .select()
-    .from(messages)
-    .where(archived ? eq(messages.status, "archived") : ne(messages.status, "archived"))
-    .orderBy(desc(messages.createdAt))
-    .limit(300);
-  return rows.map((row) => ({ ...row, createdAt: row.createdAt.getTime() }));
-}
-
 /** Everything the page editor needs, or null when there is no such page. */
 export async function getEditorData(id: string) {
   // Taken before reading, so a save that lands in between counts as newer.

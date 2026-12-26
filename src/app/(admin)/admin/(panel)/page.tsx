@@ -6,6 +6,7 @@ import { ViewsChart } from "@/admin/overview/views-chart";
 import { buttonClass } from "@/admin/ui/button";
 import { Badge, PageHeader, Panel } from "@/admin/ui/layout";
 import { When } from "@/admin/ui/when";
+import { gistOf, senderOf } from "@/lib/messages";
 import { getChecklist, getLatestMessages, getTraffic } from "@/server/admin";
 import { requireOwner } from "@/server/auth";
 import { getSite } from "@/server/content";
@@ -106,10 +107,10 @@ export default async function OverviewPage() {
                 <li key={message.id} className="border-b last:border-b-0">
                   <Link href={`/admin/messages?open=${message.id}`} className="grid gap-x-4 px-5 py-3 hover:bg-sunken sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
                     <span className="flex items-center gap-2 truncate font-medium">
-                      <span className="truncate">{message.name}</span>
+                      <span className="truncate">{senderOf(message)}</span>
                       {message.status === "new" && <Badge tone="brand">New</Badge>}
                     </span>
-                    <span className="truncate text-dim">{message.subject || message.body}</span>
+                    <span className="truncate text-dim">{gistOf(message)}</span>
                     <span className="text-sm text-dim">
                       <When at={message.createdAt.getTime()} />
                     </span>
@@ -118,7 +119,7 @@ export default async function OverviewPage() {
               ))}
             </ul>
           ) : (
-            <p className="px-5 pt-2 pb-5 text-dim">Messages from your contact form will appear here.</p>
+            <p className="px-5 pt-2 pb-5 text-dim">Messages from your forms will appear here.</p>
           )}
         </Panel>
       </div>

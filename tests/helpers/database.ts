@@ -7,6 +7,6 @@ import { afterAll, vi } from "vitest";
 const folder = mkdtempSync(path.join(tmpdir(), "portfolio-test-"));
 process.env.DATABASE_URL = `file:${path.join(folder, "test.db")}`;
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 
 afterAll(() => rmSync(folder, { recursive: true, force: true }));

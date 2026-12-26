@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Inbox } from "@/admin/messages/inbox";
 import { PageHeader } from "@/admin/ui/layout";
-import { listMessages } from "@/server/admin";
 import { requireOwner } from "@/server/auth";
 import { getSite } from "@/server/content";
 import { emailConfigured, notificationAddress } from "@/server/email";
+import { listForms, listMessages } from "@/server/forms";
 
 export const metadata: Metadata = { title: "Messages" };
 
 export default async function MessagesPage({ searchParams }: PageProps<"/admin/messages">) {
   await requireOwner();
-  const archived = (await searchParams).box === "archived";
-  const [messages, site] = await Promise.all([listMessages(archived), getSite()]);
+  const { box, form: chosen } = await searchParams;
+  const archived = box === "archived";
+  const form = typeof chosen === "string" ? chosen : "";
+  const [messages, forms, site] = await Promise.all([listMessages(archived, form), listForms(), getSite()]);
   const to = emailConfigured() && notificationAddress(site);
   return (
     <>
@@ -27,7 +29,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/admin/m
           </>
         }
       />
-      <Inbox messages={messages} archived={archived} />
+      <Inbox messages={messages} archived={archived} forms={forms} form={form} />
     </>
   );
 }

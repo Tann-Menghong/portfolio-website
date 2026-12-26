@@ -4,6 +4,7 @@ import { isBlankHtml, safeHref } from "@/lib/text";
 import { Pattern, PatternStrip, Shape } from "../art/art";
 import { editable, itemWords, words } from "../context";
 import { ContactForm } from "../islands/contact-form";
+import { QuestionForm } from "../islands/question-form";
 import { RawHtml } from "../islands/raw-html";
 import { DownloadArrow, Icon } from "../ui/icon";
 import { ButtonLink, Cover, cx, Lines, Picture, Prose, SmartLink, Socials, TextLink } from "../ui/parts";
@@ -100,6 +101,37 @@ export function Contact({ props, ctx, as: Heading }: SectionViewProps<SectionPro
         )}
       </div>
       {props.showForm && <ContactForm labels={labels} askSubject={props.showSubject} preview={ctx.preview} />}
+    </div>
+  );
+}
+
+export function Form({ props, ctx, as: Heading, id }: SectionViewProps<SectionProps<"form">>) {
+  const { labels } = ctx.site;
+  const intro = Boolean(props.heading || props.text);
+  return (
+    <div className={cx("contact", (props.layout === "below" || !intro) && "contact-plain")}>
+      {intro && (
+        <div className="contact-text">
+          {props.heading && (
+            <Heading className="title" {...words(ctx, "heading")}>
+              {props.heading}
+            </Heading>
+          )}
+          {props.text && (
+            <div className="lead" {...words(ctx, "text")}>
+              <Lines text={props.text} />
+            </div>
+          )}
+        </div>
+      )}
+      <QuestionForm
+        id={id}
+        questions={props.questions}
+        button={props.button || labels.formSend}
+        thanks={props.thanks}
+        labels={labels}
+        preview={ctx.preview}
+      />
     </div>
   );
 }

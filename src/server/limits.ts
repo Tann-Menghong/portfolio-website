@@ -12,6 +12,8 @@ export const LIMITS = {
   loginAccount: { max: 50, window: 15 * MINUTE },
   setup: { max: 10, window: 15 * MINUTE },
   contact: { max: 5, window: 60 * MINUTE },
+  // Guests answering an invitation often share one connection.
+  form: { max: 12, window: 60 * MINUTE },
 } as const;
 
 /** Counts one attempt. Returns false once the limit for this window is used up. */
