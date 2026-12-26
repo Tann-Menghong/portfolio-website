@@ -57,6 +57,7 @@ export function Overlay({
   selected,
   hovered,
   scale,
+  quiet,
   content,
   onCommand,
 }: {
@@ -65,6 +66,8 @@ export function Overlay({
   selected: Target | null;
   hovered: Target | null;
   scale: number;
+  /** Leaves only the outline, so nothing covers the words someone is typing. */
+  quiet: boolean;
   /** Anything whose change may move things around. */
   content: unknown;
   /** `id` is empty on a page without sections. */
@@ -121,7 +124,7 @@ export function Overlay({
         createPortal(
           <>
             <style>{CSS_TEXT}</style>
-            {hovered && boxes.hovered && (
+            {hovered && boxes.hovered && !quiet && (
               <div className="box hover" {...place(boxes.hovered)}>
                 <div className="line" />
                 <div className="tag">{name(hovered)}</div>
@@ -130,8 +133,8 @@ export function Overlay({
             {selected && boxes.selected && (
               <div className="box" {...place(boxes.selected)}>
                 <div className="line" />
-                <div className="tag">{name(selected)}</div>
-                {index >= 0 && (
+                {!quiet && <div className="tag">{name(selected)}</div>}
+                {index >= 0 && !quiet && (
                   <>
                     <div className="bar">
                       {action(ArrowUp, "Move up", "up", index === 0)}

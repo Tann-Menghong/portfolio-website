@@ -12,6 +12,16 @@ export type Target = string;
 export const HEADER: Target = "part:header";
 export const FOOTER: Target = "part:footer";
 
+/** One plain text on the page: in a section, the header or the footer, and perhaps in one entry of a list there. */
+export type Place = {
+  target: Target;
+  /** The form field it belongs to, which is the list when it's part of an entry. */
+  field: string;
+  item?: string;
+  /** Its name there. A dot reaches into a link, as in "primary.label". */
+  path: string;
+};
+
 export type ToCanvas =
   | {
       type: "render";
@@ -27,7 +37,10 @@ export type SectionCommand = "up" | "down" | "duplicate" | "remove" | "add-befor
 
 export type FromCanvas =
   | { type: "ready" }
-  | { type: "select"; target: Target; field?: string; item?: string }
+  /** `typing` means the cursor is in the text on the page, and should stay there. */
+  | { type: "select"; target: Target; field?: string; item?: string; typing?: boolean }
+  /** Someone is typing on the page. Sent with every letter. */
+  | { type: "words"; place: Place; value: string }
   | { type: "command"; command: SectionCommand; id: string }
   | { type: "key"; key: "save" | "undo" | "redo" };
 

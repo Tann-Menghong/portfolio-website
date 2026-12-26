@@ -1,6 +1,6 @@
 import type { HeaderConfig, Site } from "@/lib/content/site";
 import { dayIn } from "@/lib/text";
-import { editable, type RenderContext } from "../context";
+import { editable, words, type RenderContext } from "../context";
 import { CloseNotice } from "../islands/close-notice";
 import { Arrow } from "../ui/icon";
 import { SmartLink } from "../ui/parts";
@@ -29,10 +29,10 @@ export function Notice({ ctx }: { ctx: RenderContext }) {
       <p>
         {header.noticeHref ? (
           <SmartLink href={header.noticeHref}>
-            {header.noticeText} <Arrow />
+            <span {...words(ctx, "noticeText")}>{header.noticeText}</span> <Arrow />
           </SmartLink>
         ) : (
-          header.noticeText
+          <span {...words(ctx, "noticeText")}>{header.noticeText}</span>
         )}
       </p>
       {header.noticeClose && <CloseNotice id={id} label={labels.close} />}

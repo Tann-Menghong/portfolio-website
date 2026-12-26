@@ -28,9 +28,10 @@ import { DesignPanel } from "./design-panel";
 import { HistoryDialog } from "./history";
 import { PagePanel, withMenuLink } from "./page-panel";
 import { Preview, type Device } from "./preview";
-import { FOOTER, HEADER, shortcut, type FromCanvas, type SectionCommand, type Target } from "./protocol";
+import { FOOTER, HEADER, shortcut, type FromCanvas, type Place, type SectionCommand, type Target } from "./protocol";
 import { PartForm, SectionForm, SectionList } from "./sections-panel";
 import { editorReducer, startState, type Doc } from "./state";
+import { writeWords } from "./words";
 
 export type EditorProps = {
   id: string;
@@ -242,13 +243,24 @@ export function Editor({ id, doc: initial, readAt, site: savedSite, catalog, pag
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
+  /** Words typed on the page itself. */
+  const write = (place: Place, value: string) =>
+    update((d) => {
+      const old = { sections: d.page.sections, site: d.design };
+      const { sections, site } = writeWords(old, place, value);
+      if (sections === old.sections && site === old.site) return d;
+      return { page: sections === old.sections ? d.page : { ...d.page, sections }, design: site };
+    }, [place.target, place.field, place.item, place.path].join("."));
+
   function onMessage(message: Exclude<FromCanvas, { type: "ready" }>) {
     if (message.type === "key") return press(message.key);
     if (message.type === "command") return command(message.command, message.id);
+    if (message.type === "words") return write(message.place, message.value);
     setTab("sections");
     setChosen(message.target);
-    setFocus(message.field ? { field: message.field, item: message.item, at: Date.now() } : null);
-    setPane("edit");
+    setFocus(message.field ? { field: message.field, item: message.item, at: Date.now(), quiet: message.typing } : null);
+    // On a phone, the page and its form take turns.
+    if (!message.typing) setPane("edit");
   }
 
   // ── Layout ─────────────────────────────────────────────────────────────────

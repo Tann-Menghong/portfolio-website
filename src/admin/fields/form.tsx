@@ -20,8 +20,11 @@ import { IconInput, ProjectsInput, TagsInput } from "./small";
 
 type Values = Record<string, unknown>;
 
-/** Points at one field, and at one item when the field is a list. `at` changes on every click. */
-export type FieldFocus = { field: string; item?: string; at: number };
+/**
+ * Points at one field, and at one item when the field is a list. `at` changes on every click.
+ * With `quiet`, the field is shown but the cursor stays where it is.
+ */
+export type FieldFocus = { field: string; item?: string; at: number; quiet?: boolean };
 
 /** Builds a form from a list of field descriptions. */
 export function FieldForm({
@@ -67,6 +70,7 @@ export function FieldGroups({ groups, ...form }: { groups: readonly FieldGroup[]
 function Focusable({ name, focus, children }: { name: string; focus?: FieldFocus | null; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const mine = focus?.field === name && !focus.item ? focus.at : 0;
+  const quiet = Boolean(focus?.quiet);
   useEffect(() => {
     if (!mine) return;
     const node = root.current;
@@ -77,13 +81,14 @@ function Focusable({ name, focus, children }: { name: string; focus?: FieldFocus
       const lit = { boxShadow: "0 0 0 6px var(--brand-soft)", background: "var(--brand-soft)" };
       node.animate([lit, { ...lit, offset: 0.4 }, {}], { duration: 1100, easing: "ease-out" });
     }
+    if (quiet) return;
     // The rich text editor needs a moment before it can take the cursor.
     const timer = setTimeout(() => {
       const box = node.querySelector<HTMLElement>("[contenteditable=true], input:not([type=file]), textarea, select") ?? node.querySelector("button");
       box?.focus({ preventScroll: true });
     }, 60);
     return () => clearTimeout(timer);
-  }, [mine]);
+  }, [mine, quiet]);
   return (
     <div ref={root} className="min-w-0 rounded-control">
       {children}

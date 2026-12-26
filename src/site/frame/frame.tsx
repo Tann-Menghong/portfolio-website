@@ -3,7 +3,7 @@ import type { Tone } from "@/lib/content/values";
 import { fillIn } from "@/lib/text";
 import { NameBand } from "../art/art";
 import { composeName, columnsForName } from "../art/mosaic";
-import { editable, type RenderContext } from "../context";
+import { editable, words, type RenderContext } from "../context";
 import { edgeProps } from "../edges";
 import { ModeToggle } from "../islands/mode-toggle";
 import { MobileMenu, NavLinks } from "../islands/nav";
@@ -50,7 +50,7 @@ function Header({ ctx, tone }: { ctx: RenderContext; tone: Tone }) {
   const { header, labels, theme, identity } = ctx.site;
   const button = header.buttonLabel && header.buttonHref && (
     <SmartLink href={header.buttonHref} className="btn btn-small" {...editable(ctx, "buttonLabel")}>
-      {header.buttonLabel}
+      <span {...words(ctx, "buttonLabel")}>{header.buttonLabel}</span>
     </SmartLink>
   );
   return (
@@ -58,7 +58,7 @@ function Header({ ctx, tone }: { ctx: RenderContext; tone: Tone }) {
       <div className="site-header-inner">
         <Logo ctx={ctx} />
         <nav className="site-nav" {...editable(ctx, "links")}>
-          <NavLinks links={header.links} />
+          <NavLinks links={header.links} preview={ctx.preview} />
         </nav>
         <div className="site-header-end">
           {theme.modeToggle && <ModeToggle label={labels.themeToggle} />}
@@ -92,22 +92,22 @@ function Footer({ ctx }: { ctx: RenderContext }) {
         {footer.layout === "columns" && (
           <div className="footer-about">
             <strong>{identity.name}</strong>
-            {(footer.text || identity.role) && <p {...editable(ctx, "text")}>{footer.text || identity.role}</p>}
+            {(footer.text || identity.role) && <p {...(footer.text ? words : editable)(ctx, "text")}>{footer.text || identity.role}</p>}
           </div>
         )}
         {footer.layout !== "columns" && footer.text && (
-          <p className="footer-text" {...editable(ctx, "text")}>
+          <p className="footer-text" {...words(ctx, "text")}>
             {footer.text}
           </p>
         )}
         {links.length > 0 && (
           <nav className="footer-links" {...editable(ctx, "links")}>
-            <NavLinks links={links} />
+            <NavLinks links={links} preview={ctx.preview} />
           </nav>
         )}
         {footer.showSocials && <Socials identity={identity} />}
         {copyright && (
-          <p className="copyright" {...editable(ctx, "copyright")}>
+          <p className="copyright" {...words(ctx, "copyright")}>
             {copyright}
           </p>
         )}

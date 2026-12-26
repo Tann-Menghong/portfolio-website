@@ -11,7 +11,8 @@ function isCurrent(href: string, pathname: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function NavLinks({ links, onNavigate }: { links: NavLink[]; onNavigate?: () => void }) {
+/** `preview` is set in the editor, where a link can be renamed by typing in it. */
+export function NavLinks({ links, preview, onNavigate }: { links: NavLink[]; preview?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <ul>
@@ -23,6 +24,7 @@ export function NavLinks({ links, onNavigate }: { links: NavLink[]; onNavigate?:
           onClick: onNavigate,
           "aria-current": isCurrent(href, pathname) ? ("page" as const) : undefined,
           ...(link.newTab ? { target: "_blank", rel: "noopener" } : {}),
+          ...(preview ? { "data-field": "links", "data-item": link.id, "data-words": "label" } : {}),
         };
         return (
           <li key={link.id}>

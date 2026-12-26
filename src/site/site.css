@@ -241,6 +241,12 @@
 /* ── Parts ────────────────────────────────────────────────────────────────── */
 
 @layer parts {
+  /* A new line in a heading is there on purpose. */
+  .display,
+  .title {
+    white-space: pre-line;
+  }
+
   .display {
     font-size: calc(clamp(2.5rem, 1.35rem + 4vw, 4.75rem) * var(--heading-size) * var(--heading-scale, 1));
     line-height: 1.03;

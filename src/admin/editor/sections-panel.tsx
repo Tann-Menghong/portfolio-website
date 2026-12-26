@@ -95,6 +95,7 @@ export function SectionList({ sections, selected, onSelect, onReorder, onAdd, on
         Add a section
       </Button>
       {shared(FOOTER, "Footer")}
+      {sections.length > 0 && <p className="px-1 text-sm text-dim">Click any words in the preview to change them there. Tab goes to the next text.</p>}
     </div>
   );
 }
