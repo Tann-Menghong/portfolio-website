@@ -1,6 +1,6 @@
 import type { SectionProps } from "@/lib/content/sections";
 import { NameBand, NamePoster, Pattern } from "../art/art";
-import { editable, type RenderContext } from "../context";
+import { editable, words, type RenderContext } from "../context";
 import { Availability, ButtonLink, cx, Lines, Picture, Socials, TextLink } from "../ui/parts";
 import type { HeadingTag } from "./shared";
 
@@ -8,24 +8,24 @@ export function Hero({ props, ctx, as: Heading }: { props: SectionProps<"hero">;
   const { identity, theme } = ctx.site;
   const photo = props.image ?? (props.layout === "portrait" ? identity.photo : null);
   const hasArt = props.layout !== "statement";
-  const words = props.artText.trim() || identity.name;
+  const letters = props.artText.trim() || identity.name;
 
   return (
     <div className={cx("hero", `hero-${props.layout}`)}>
       <div className="hero-text">
         {props.showStatus && <Availability identity={identity} />}
-        <Heading className="display" {...editable(ctx, "heading")}>
+        <Heading className="display" {...(props.heading ? words : editable)(ctx, "heading")}>
           {props.heading || identity.name}
         </Heading>
         {props.text && (
-          <div className="lead" {...editable(ctx, "text")}>
+          <div className="lead" {...words(ctx, "text")}>
             <Lines text={props.text} />
           </div>
         )}
         {(props.primary.label || props.secondary.label) && (
           <div className="actions">
-            <ButtonLink link={props.primary} {...editable(ctx, "primary")} />
-            <TextLink link={props.secondary} {...editable(ctx, "secondary")} />
+            <ButtonLink link={props.primary} {...editable(ctx, "primary")} edit={words(ctx, "primary.label")} />
+            <TextLink link={props.secondary} {...editable(ctx, "secondary")} edit={words(ctx, "secondary.label")} />
           </div>
         )}
         {props.showSocials && <Socials identity={identity} />}
@@ -36,14 +36,14 @@ export function Hero({ props, ctx, as: Heading }: { props: SectionProps<"hero">;
             photo ? (
               <Picture image={photo} eager sizes={props.layout === "banner" ? "100vw" : "(min-width: 860px) 50vw, 100vw"} />
             ) : (
-              <Pattern seed={words} style={theme.art} pairs={ctx.pairs} />
+              <Pattern seed={letters} style={theme.art} pairs={ctx.pairs} />
             )
           ) : props.art === "pattern" ? (
-            <Pattern seed={words} style={theme.art} pairs={ctx.pairs} />
+            <Pattern seed={letters} style={theme.art} pairs={ctx.pairs} />
           ) : props.layout === "banner" ? (
-            <NameBand name={words} pairs={ctx.pairs} />
+            <NameBand name={letters} pairs={ctx.pairs} />
           ) : (
-            <NamePoster name={words} pairs={ctx.pairs} />
+            <NamePoster name={letters} pairs={ctx.pairs} />
           )}
         </div>
       )}

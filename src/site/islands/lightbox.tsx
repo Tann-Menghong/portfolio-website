@@ -6,7 +6,15 @@ import { Chevron } from "./carousel";
 type Slide = { src: string; alt: string; caption: string };
 
 /** Opens linked images in place. Without JavaScript the links simply open the image. */
-export function Lightbox({ children, close, disabled }: { children: ReactNode; close: string; disabled?: boolean }) {
+export function Lightbox({
+  children,
+  labels,
+  disabled,
+}: {
+  children: ReactNode;
+  labels: Record<"close" | "previous" | "next", string>;
+  disabled?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [slides, setSlides] = useState<Slide[]>([]);
@@ -50,14 +58,14 @@ export function Lightbox({ children, close, disabled }: { children: ReactNode; c
               {slide.caption && <figcaption>{slide.caption}</figcaption>}
             </figure>
             <button type="button" className="lightbox-close" onClick={() => dialog.current?.close()}>
-              {close}
+              {labels.close}
             </button>
             {slides.length > 1 && (
               <div className="carousel-buttons">
-                <button type="button" onClick={() => step(-1)} aria-label="Previous">
+                <button type="button" onClick={() => step(-1)} aria-label={labels.previous}>
                   <Chevron />
                 </button>
-                <button type="button" onClick={() => step(1)} aria-label="Next">
+                <button type="button" onClick={() => step(1)} aria-label={labels.next}>
                   <Chevron next />
                 </button>
               </div>

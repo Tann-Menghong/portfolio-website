@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** A row that scrolls by touch, wheel or keyboard; the buttons are a shortcut. */
-export function Carousel({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Carousel({ children, className = "", labels }: { children: ReactNode; className?: string; labels: Record<"previous" | "next", string> }) {
   const track = useRef<HTMLUListElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
 
@@ -39,10 +39,10 @@ export function Carousel({ children, className = "" }: { children: ReactNode; cl
       </ul>
       {!(edge.start && edge.end) && (
         <div className="carousel-buttons">
-          <button type="button" onClick={() => move(-1)} disabled={edge.start} aria-label="Previous">
+          <button type="button" onClick={() => move(-1)} disabled={edge.start} aria-label={labels.previous}>
             <Chevron />
           </button>
-          <button type="button" onClick={() => move(1)} disabled={edge.end} aria-label="Next">
+          <button type="button" onClick={() => move(1)} disabled={edge.end} aria-label={labels.next}>
             <Chevron next />
           </button>
         </div>

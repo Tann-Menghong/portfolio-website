@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import type { LinkValue } from "@/lib/content/values";
-import { editable, type RenderContext } from "../context";
+import type { LinkValue, Tone } from "@/lib/content/values";
+import { editable, words, type RenderContext } from "../context";
 import { Lines, TextLink } from "../ui/parts";
 
 /** The first section on a page carries its h1; every later section heading is an h2. */
 export type HeadingTag = "h1" | "h2";
 
-export type SectionViewProps<P> = { props: P; ctx: RenderContext; as: HeadingTag; id: string };
+export type SectionViewProps<P> = { props: P; ctx: RenderContext; as: HeadingTag; id: string; tone?: Tone };
 
 export function SectionHead({
   heading,
@@ -31,17 +31,17 @@ export function SectionHead({
     <header className="section-head">
       <div>
         {heading && (
-          <Heading className="title" {...editable(ctx, "heading")}>
+          <Heading className="title" {...words(ctx, "heading")}>
             {heading}
           </Heading>
         )}
         {intro && (
-          <div className="lead" {...editable(ctx, introField)}>
+          <div className="lead" {...words(ctx, introField)}>
             <Lines text={intro} />
           </div>
         )}
       </div>
-      {link && hasLink && <TextLink link={link} {...editable(ctx, "link")} />}
+      {link && hasLink && <TextLink link={link} {...editable(ctx, "link")} edit={words(ctx, "link.label")} />}
       {children}
     </header>
   );

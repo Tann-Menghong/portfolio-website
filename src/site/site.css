@@ -9,6 +9,7 @@
 
 @import "./layers.css";
 @import "./art/art.css" layer(parts);
+@import "./blocks.css" layer(sections);
 
 /* ── Base ─────────────────────────────────────────────────────────────────── */
 
@@ -2566,6 +2567,19 @@
 
     .ticker:hover ul,
     .ticker:focus-within ul {
+      animation-play-state: paused;
+    }
+
+    /* Someone put these words in motion on purpose, so they move even when the rest of the page doesn't. */
+    .marquee-round {
+      animation: ticker var(--time) linear infinite;
+    }
+
+    .marquee[data-reverse] .marquee-round {
+      animation-direction: reverse;
+    }
+
+    .marquee:hover .marquee-round {
       animation-play-state: paused;
     }
 

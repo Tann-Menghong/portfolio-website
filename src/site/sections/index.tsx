@@ -3,13 +3,13 @@ import type { Section, SectionType } from "@/lib/content/sections";
 import { embedFor } from "@/lib/embeds";
 import type { RenderContext } from "../context";
 import { cx } from "../ui/parts";
-import { About, Levels, Skills, Text, Timeline } from "./about";
-import { Contact, Cta, Divider, Faq, Html } from "./blocks";
-import { Gallery, Video } from "./media";
+import { About, Levels, People, Skills, Text, Timeline } from "./about";
+import { Columns, Contact, Cta, Divider, Downloads, Faq, Html, Links, Marquee } from "./blocks";
+import { chooseEmbed, Compare, EmbedSection, Gallery, PictureSection, Video } from "./media";
 import { Hero } from "./opening";
-import { Logos, Stats, Testimonials } from "./proof";
+import { Awards, Logos, Stats, Testimonials } from "./proof";
 import type { SectionViewProps } from "./shared";
-import { choosePosts, chooseProjects, Posts, Projects, Services } from "./work";
+import { choosePosts, chooseProjects, Posts, Pricing, Projects, Services, Steps } from "./work";
 
 const VIEWS = {
   hero: Hero,
@@ -18,17 +18,28 @@ const VIEWS = {
   about: About,
   text: Text,
   services: Services,
+  steps: Steps,
+  pricing: Pricing,
   skills: Skills,
   levels: Levels,
   timeline: Timeline,
+  people: People,
   stats: Stats,
   testimonials: Testimonials,
   logos: Logos,
+  awards: Awards,
   gallery: Gallery,
+  picture: PictureSection,
+  compare: Compare,
   video: Video,
+  embed: EmbedSection,
   faq: Faq,
   cta: Cta,
   contact: Contact,
+  links: Links,
+  columns: Columns,
+  downloads: Downloads,
+  marquee: Marquee,
   html: Html,
   divider: Divider,
 } satisfies { [T in SectionType]: ComponentType<never> };
@@ -50,7 +61,7 @@ const SectionBlock = memo(function SectionBlock({ section, ctx, first }: { secti
       data-section={ctx.preview ? section.id : undefined}
     >
       <div className="inner">
-        <View props={section.props} ctx={ctx} as={first ? "h1" : "h2"} id={section.id} />
+        <View props={section.props} ctx={ctx} as={first ? "h1" : "h2"} id={section.id} tone={style.tone} />
       </div>
     </section>
   );
@@ -63,6 +74,22 @@ function isEmpty(section: Section, ctx: RenderContext, opensPage: boolean): bool
       return !section.props.images.some((entry) => entry.image);
     case "video":
       return embedFor(section.props.url) === null;
+    case "embed":
+      return chooseEmbed(section.props) === null;
+    case "picture":
+      return !section.props.image;
+    case "compare":
+      return !section.props.before || !section.props.after;
+    case "marquee":
+      return !section.props.words.some((word) => word.trim());
+    case "downloads":
+      return !section.props.items.some((item) => item.file);
+    case "steps":
+    case "pricing":
+    case "people":
+    case "awards":
+    case "columns":
+      return !opensPage && !section.props.items.length;
     // A page that is about your projects or posts says so even before the first one.
     case "projects":
       return !opensPage && !chooseProjects(section.props, ctx.catalog.projects).length;
@@ -73,8 +100,10 @@ function isEmpty(section: Section, ctx: RenderContext, opensPage: boolean): bool
   }
 }
 
-/** The first section with a heading of its own. Dividers and raw HTML don't have one. */
-const firstTitled = (sections: Section[]) => sections.find((s) => s.type !== "divider" && s.type !== "html")?.id;
+const UNTITLED = new Set<SectionType>(["divider", "html", "marquee", "picture"]);
+
+/** The first section with a heading of its own, which not every kind has. */
+const firstTitled = (sections: Section[]) => sections.find((s) => !UNTITLED.has(s.type))?.id;
 
 export function PageSections({ sections, ctx }: { sections: Section[]; ctx: RenderContext }) {
   const open = sections.filter((s) => !s.hidden);

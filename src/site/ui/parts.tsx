@@ -32,20 +32,23 @@ export function SmartLink({ href, newTab, children, ...rest }: SmartLinkProps) {
   );
 }
 
-export function ButtonLink({ link, ...rest }: { link: LinkValue }) {
+/** `edit` goes on the words alone, so they can be rewritten without touching what's around them. */
+type LinkProps = { link: LinkValue; className?: string; edit?: object };
+
+export function ButtonLink({ link, className, edit, ...rest }: LinkProps) {
   if (!link.label || !link.href) return null;
   return (
-    <SmartLink href={link.href} newTab={link.newTab} className="btn" {...rest}>
-      {link.label}
+    <SmartLink href={link.href} newTab={link.newTab} className={cx("btn", className)} {...rest}>
+      <span {...edit}>{link.label}</span>
     </SmartLink>
   );
 }
 
-export function TextLink({ link, className, ...rest }: { link: LinkValue; className?: string }) {
+export function TextLink({ link, className, edit, ...rest }: LinkProps) {
   if (!link.label || !link.href) return null;
   return (
     <SmartLink href={link.href} newTab={link.newTab} className={cx("text-link", className)} {...rest}>
-      {link.label}
+      <span {...edit}>{link.label}</span>
       <Arrow out={link.newTab} />
     </SmartLink>
   );

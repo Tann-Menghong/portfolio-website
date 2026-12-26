@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanPath, fillIn, followsTitle, isBlankHtml, isTimeZone, safeHref, slugFrom, slugify, stripHtml, textDirection, truncate } from "@/lib/text";
-import { embedFor } from "@/lib/embeds";
+import { embedFor, embedHost, mapFor } from "@/lib/embeds";
 import { platformOf } from "@/admin/settings/socials";
 
 describe("addresses", () => {
@@ -79,7 +79,17 @@ describe("embeds", () => {
     ["youtu.be/dQw4w9WgXcQ", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"],
     ["https://youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"],
     ["https://vimeo.com/76979871", "https://player.vimeo.com/video/76979871"],
+    ["https://www.youtube.com/playlist?list=PL123", "https://www.youtube-nocookie.com/embed/videoseries?list=PL123"],
     ["https://www.figma.com/embed?x=1", "https://www.figma.com/embed?x=1"],
+    ["https://www.figma.com/design/abc/File", "https://www.figma.com/embed?embed_host=share&url=https%3A%2F%2Fwww.figma.com%2Fdesign%2Fabc%2FFile"],
+    ["https://open.spotify.com/intl-fr/track/abc?si=x", "https://open.spotify.com/embed/track/abc"],
+    ["https://soundcloud.com/forss/flickermood?in=x", "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fforss%2Fflickermood"],
+    ["https://codepen.io/ada/pen/abc", "https://codepen.io/ada/embed/abc?default-tab=result"],
+    ["https://codepen.io/team/codepen/pen/abc", "https://codepen.io/team/codepen/embed/abc?default-tab=result"],
+    ["https://docs.google.com/presentation/d/abc/edit#slide=1", "https://docs.google.com/presentation/d/abc/embed"],
+    ["https://docs.google.com/forms/d/e/abc/viewform?usp=x", "https://docs.google.com/forms/d/e/abc/viewform?embedded=true"],
+    ["https://www.google.com/maps/place/Nyhavn,+Copenhagen/@55.6,12.5,17z", "https://www.google.com/maps?q=Nyhavn%2C%20Copenhagen&output=embed"],
+    ["https://example.com/page", "https://example.com/page"],
   ])("embeds %s", (typed, src) => expect(embedFor(typed)).toEqual({ kind: "frame", src }));
 
   it("plays video files directly and ignores what isn’t an address", () => {
@@ -87,6 +97,15 @@ describe("embeds", () => {
     expect(embedFor("https://example.com/clip.webm")?.kind).toBe("file");
     expect(embedFor("not a link")).toBeNull();
     expect(embedFor("https://youtube.com/watch")).toBeNull();
+    expect(embedFor("https://codepen.io/ada")).toBeNull();
+  });
+
+  it("finds a place on the map and says whose content it is", () => {
+    expect(mapFor(" ")).toBeNull();
+    expect(mapFor("Nyhavn 1")).toEqual({ kind: "frame", src: "https://www.google.com/maps?q=Nyhavn%201&output=embed" });
+    expect(embedHost(mapFor("Nyhavn 1")!)).toBe("google.com");
+    expect(embedHost(embedFor("youtu.be/dQw4w9WgXcQ")!)).toBe("youtube.com");
+    expect(embedHost(embedFor("https://open.spotify.com/track/abc")!)).toBe("spotify.com");
   });
 });
 

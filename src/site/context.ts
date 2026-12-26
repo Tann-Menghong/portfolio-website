@@ -14,7 +14,23 @@ export type RenderContext = {
   preview?: boolean;
 };
 
+/** The words islands need for their arrow buttons. */
+export const arrows = ({ site: { labels } }: RenderContext) => ({ close: labels.close, previous: labels.previous, next: labels.next });
+
 /** Connects an element to the form field behind it, so clicking it in the editor opens that field. */
 export function editable(ctx: RenderContext, field: string, item?: string) {
   return ctx.preview ? { "data-field": field, ...(item ? { "data-item": item } : {}) } : {};
+}
+
+/**
+ * For an element that shows one plain text field and nothing else: its words can be
+ * rewritten right there on the page. A dot reaches into a link, as in "primary.label".
+ */
+export function words(ctx: RenderContext, field: string) {
+  return ctx.preview ? { "data-field": field.split(".")[0], "data-words": field } : {};
+}
+
+/** The same for one entry of a list. The entry itself has to be marked with `editable`. */
+export function itemWords(ctx: RenderContext, field: string) {
+  return ctx.preview ? { "data-words": field } : {};
 }

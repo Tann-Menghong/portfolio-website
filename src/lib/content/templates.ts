@@ -45,6 +45,26 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
+    id: "prices",
+    label: "Prices",
+    description: "Packages, how it works, and answers before anyone asks.",
+    title: "Prices",
+    create: () => [
+      opening("What it costs", "Say what’s included in every price, so people can compare."),
+      createSection("pricing", { heading: "" }),
+      createSection("steps", {}, { tone: "soft" }),
+      createSection("faq"),
+      createSection("cta"),
+    ],
+  },
+  {
+    id: "links",
+    label: "Links",
+    description: "One short page for the link in your social profiles.",
+    title: "Links",
+    create: () => [createSection("links")],
+  },
+  {
     id: "contact",
     label: "Contact",
     description: "A form and your details.",

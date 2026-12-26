@@ -3,7 +3,7 @@ import type { Project } from "@/db/schema";
 import { projectHref, type ProjectCard } from "@/lib/content/cards";
 import type { ImageValue } from "@/lib/content/values";
 import { isBlankHtml } from "@/lib/text";
-import type { RenderContext } from "../context";
+import { arrows, type RenderContext } from "../context";
 import { Lightbox } from "../islands/lightbox";
 import { Arrow } from "../ui/icon";
 import { Cover, Picture, Prose, SmartLink, TextLink } from "../ui/parts";
@@ -94,7 +94,7 @@ export function ProjectView({
         </div>
         {project.gallery.length > 0 && (
           <div className="entry-gallery">
-            <Lightbox close={labels.close}>
+            <Lightbox labels={arrows(ctx)}>
               <ul className="gallery gallery-masonry" style={{ "--columns": project.gallery.length > 1 ? 2 : 1 } as CSSProperties}>
                 {project.gallery.map((image, i) => (
                   <li key={`${image.src}-${i}`}>

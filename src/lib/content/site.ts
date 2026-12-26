@@ -68,6 +68,9 @@ export const LABELS = {
   skip: ["Shortcut for keyboard users", "Skip to content"],
   menu: ["Menu button", "Menu"],
   close: ["Close button", "Close"],
+  previous: ["Arrow to the one before", "Previous"],
+  next: ["Arrow to the one after", "Next"],
+  showEmbed: ["Before loading something from another site, where {site} is its name", "Show content from {site}"],
   themeToggle: ["Light and dark button", "Switch between light and dark"],
   allTags: ["Filter that shows everything", "All"],
   noProjects: ["When there’s nothing to show", "Nothing here yet."],
@@ -111,7 +114,7 @@ export const LABEL_GROUPS: { title: string; keys: LabelKey[] }[] = [
     keys: ["formName", "formEmail", "formSubject", "formMessage", "formSend", "formSending", "formSent", "formMissing", "formLimited", "formFailed"],
   },
   { title: "Contact details", keys: ["email", "phone", "location", "elsewhere"] },
-  { title: "Buttons and shortcuts", keys: ["menu", "close", "themeToggle", "skip"] },
+  { title: "Buttons and shortcuts", keys: ["menu", "close", "previous", "next", "showEmbed", "themeToggle", "skip"] },
   { title: "Missing page", keys: ["notFoundTitle", "notFoundText", "notFoundLink"] },
 ];
 

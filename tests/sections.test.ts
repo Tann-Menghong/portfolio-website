@@ -39,6 +39,8 @@ describe("pages", () => {
   it("names a section after its heading, or its kind without one", () => {
     expect(sectionTitle(createSection("text", { heading: " My story " }))).toBe("My story");
     expect(sectionTitle(createSection("text", { heading: "" }))).toBe(SECTIONS.text.label);
+    expect(sectionTitle(createSection("marquee", { words: ["One", "Two"] }))).toBe("One, Two");
+    expect(sectionTitle(createSection("picture", { caption: "The studio" }))).toBe("The studio");
   });
 
   it("summarizes a page from its first visible words", () => {

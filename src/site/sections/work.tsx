@@ -2,10 +2,10 @@ import type { CSSProperties } from "react";
 import { countTags, postHref, projectHref, type PostCard, type ProjectCard } from "@/lib/content/cards";
 import type { SectionProps } from "@/lib/content/sections";
 import { fillIn } from "@/lib/text";
-import { editable, type RenderContext } from "../context";
+import { editable, itemWords, words, type RenderContext } from "../context";
 import { TagFilter } from "../islands/tag-filter";
-import { Arrow, Icon } from "../ui/icon";
-import { Cover, cx, DateText, Lines, SmartLink, Tags, TextLink } from "../ui/parts";
+import { Arrow, Icon, Tick } from "../ui/icon";
+import { ButtonLink, Cover, cx, DateText, Lines, SmartLink, Tags, TextLink } from "../ui/parts";
 import { Empty, SectionHead, type SectionViewProps } from "./shared";
 
 export function chooseProjects(props: SectionProps<"projects">, all: ProjectCard[]): ProjectCard[] {
@@ -153,15 +153,105 @@ export function Services({ props, ctx, as }: SectionViewProps<SectionProps<"serv
                 <Icon name={item.icon} />
               </span>
             )}
-            <h3>{item.title}</h3>
+            <h3 {...itemWords(ctx, "title")}>{item.title}</h3>
             <div className="service-text">
-              {item.text && <Lines text={item.text} />}
-              <TextLink link={item.link} />
+              {item.text && (
+                <div {...itemWords(ctx, "text")}>
+                  <Lines text={item.text} />
+                </div>
+              )}
+              <TextLink link={item.link} edit={itemWords(ctx, "link.label")} />
             </div>
-            {item.price && <p className="price">{item.price}</p>}
+            {item.price && (
+              <p className="price" {...itemWords(ctx, "price")}>
+                {item.price}
+              </p>
+            )}
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+export function Steps({ props, ctx, as }: SectionViewProps<SectionProps<"steps">>) {
+  return (
+    <>
+      <SectionHead heading={props.heading} intro={props.intro} ctx={ctx} as={as} />
+      <ol className={cx("steps", `steps-${props.layout}`, props.numbered && "steps-numbered")}>
+        {props.items.map((item) => (
+          <li key={item.id} {...editable(ctx, "items", item.id)}>
+            <div className="step-name">
+              <h3 {...itemWords(ctx, "title")}>{item.title}</h3>
+              {item.note && (
+                <p className="step-note" {...itemWords(ctx, "note")}>
+                  {item.note}
+                </p>
+              )}
+            </div>
+            {item.text && (
+              <div className="step-text" {...itemWords(ctx, "text")}>
+                <Lines text={item.text} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+export function Pricing({ props, ctx, as, tone }: SectionViewProps<SectionProps<"pricing">>) {
+  return (
+    <>
+      <SectionHead heading={props.heading} intro={props.intro} ctx={ctx} as={as} />
+      <ul className="packages" style={{ "--count": props.items.length } as CSSProperties}>
+        {props.items.map((item) => {
+          const includes = item.includes.split("\n").filter((line) => line.trim());
+          return (
+            <li
+              key={item.id}
+              className={cx("package", "boxed", item.featured && "package-featured")}
+              // On a band of accent color, standing out means the opposite.
+              data-tone={item.featured ? (tone === "accent" ? "plain" : "accent") : undefined}
+              {...editable(ctx, "items", item.id)}
+            >
+              {item.featured && item.badge && (
+                <p className="badge" {...itemWords(ctx, "badge")}>
+                  {item.badge}
+                </p>
+              )}
+              <h3 {...itemWords(ctx, "name")}>{item.name}</h3>
+              {item.price && (
+                <p className="package-price">
+                  <strong {...itemWords(ctx, "price")}>{item.price}</strong> {item.unit && <span {...itemWords(ctx, "unit")}>{item.unit}</span>}
+                </p>
+              )}
+              {item.text && (
+                <div className="package-text" {...itemWords(ctx, "text")}>
+                  <Lines text={item.text} />
+                </div>
+              )}
+              {includes.length > 0 && (
+                <ul className="includes" {...itemWords(ctx, "includes")}>
+                  {includes.map((line, i) => (
+                    <li key={i}>
+                      <Tick />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <ButtonLink link={item.link} edit={itemWords(ctx, "link.label")} />
+            </li>
+          );
+        })}
+      </ul>
+      {props.note && (
+        <p className="small-print" {...words(ctx, "note")}>
+          {props.note}
+        </p>
+      )}
     </>
   );
 }

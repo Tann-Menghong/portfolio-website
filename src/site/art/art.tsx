@@ -289,6 +289,16 @@ export function Pattern({ seed, style, pairs }: { seed: string; style: ArtStyle;
   }
 }
 
+/** One small shape on its own, to set things apart. */
+export function Shape({ seed, pairs }: { seed: string; pairs: readonly ArtPair[] }) {
+  const [tile] = composeShapes(seed, { cols: 1, rows: 1, pairs });
+  return (
+    <span className="shape" aria-hidden="true">
+      <TileView tile={tile} index={0} />
+    </span>
+  );
+}
+
 /** A thin row of shapes for dividers. */
 export function PatternStrip({ seed, pairs, count = 24 }: { seed: string; pairs: readonly ArtPair[]; count?: number }) {
   return (
