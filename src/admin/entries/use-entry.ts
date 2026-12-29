@@ -8,20 +8,22 @@ import { useSaveKey } from "@/admin/use-save-key";
 import { useUnsaved } from "@/admin/use-unsaved";
 import type { Result } from "@/server/auth";
 
-type Basics = { title: string; slug: string; status: "draft" | "published" };
 /** What the server decided while saving, such as a tidied address. */
 type Saved<D> = { at: number } & Partial<D>;
 
-/** The state of a project or post form: what's typed, what's stored, and getting one into the other. */
-export function useEntry<D extends Basics>({
+/** The state of a form for one thing, such as a project: what's typed, what's stored, and getting one into the other. */
+export function useEntry<D extends object>({
   initial,
   readAt,
   send,
+  check,
 }: {
   initial: D;
   /** When the server read this copy, in its own clock. */
   readAt: number;
   send: (input: { draft: D; base: number; force: boolean }) => Promise<Result<Saved<D>>>;
+  /** Asks about anything worth asking first. Nothing is saved unless it says yes. */
+  check?: (draft: D, stored: D) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState(initial);
   const [stored, setStored] = useState(initial);
@@ -31,8 +33,10 @@ export function useEntry<D extends Basics>({
   const dirty = draft !== stored;
   useUnsaved(dirty);
 
-  function save(change: Partial<D> = {}, { force = false, done, failed }: { force?: boolean; done?: () => void; failed?: () => void } = {}) {
+  async function save(change: Partial<D> = {}, { force = false, done, failed }: { force?: boolean; done?: () => void; failed?: () => void } = {}) {
     const sent = { ...draft, ...change };
+    // Before the transition: a question asked inside it would wait for its own answer to appear.
+    if (check && !force && !(await check(sent, stored))) return failed?.();
     start(async () => {
       try {
         const result = await send({ draft: sent, base: base.current, force });
@@ -54,7 +58,7 @@ export function useEntry<D extends Basics>({
             action: "Save mine",
             danger: true,
           });
-          if (mine) save(change, { force: true, done });
+          if (mine) void save(change, { force: true, done });
         } else {
           toast.error(result.error);
         }
@@ -67,9 +71,10 @@ export function useEntry<D extends Basics>({
   }
 
   useSaveKey(() => {
-    if (dirty && !busy) save();
+    if (dirty && !busy) void save();
   });
 
   const set = (change: Partial<D>) => setDraft((current) => ({ ...current, ...change }));
-  return { draft, stored, dirty, busy, set, save };
+  const discard = () => setDraft(stored);
+  return { draft, stored, dirty, busy, set, save, discard };
 }

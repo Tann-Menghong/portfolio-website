@@ -85,6 +85,10 @@ export const LABELS = {
   showEmbed: ["Before loading something from another site, where {site} is its name", "Show content from {site}"],
   themeToggle: ["Light and dark button", "Switch between light and dark"],
   allTags: ["Filter that shows everything", "All"],
+  search: ["Search box above a list", "Search"],
+  noMatches: ["When a search finds nothing", "Nothing matches that."],
+  noEntries: ["Collection with nothing in it", "Nothing here yet."],
+  nextEntry: ["Above the next entry of a collection", "Next"],
   noProjects: ["When there’s nothing to show", "Nothing here yet."],
   client: ["Client", "Client"],
   role: ["Role", "Role"],
@@ -124,7 +128,8 @@ export type LabelKey = keyof typeof LABELS;
 
 /** How the settings page arranges them. Every key belongs to exactly one group. */
 export const LABEL_GROUPS: { title: string; keys: LabelKey[] }[] = [
-  { title: "Projects", keys: ["allTags", "allProjects", "nextProject", "noProjects", "client", "role", "year", "tools"] },
+  { title: "Lists and collections", keys: ["allTags", "search", "noMatches", "noEntries", "nextEntry"] },
+  { title: "Projects", keys: ["allProjects", "nextProject", "noProjects", "client", "role", "year", "tools"] },
   { title: "Posts", keys: ["readTime", "allPosts", "morePosts", "noPosts"] },
   {
     title: "Contact form",

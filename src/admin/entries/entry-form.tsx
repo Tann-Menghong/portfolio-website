@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { ArrowLeft, Copy, Ellipsis, Eye, EyeOff, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +25,7 @@ export function retitled<D extends Basics>(draft: D, title: string): Partial<D> 
   return (follows && slug ? { title, slug } : { title }) as Partial<D>;
 }
 
-/** The frame shared by the project and post forms: a bar of actions, the content, and details beside it. */
+/** The frame shared by the forms for projects, posts and entries: a bar of actions, the content, and details beside it. */
 export function EntryForm<D extends Basics>({
   entry,
   noun,
@@ -41,17 +42,17 @@ export function EntryForm<D extends Basics>({
   entry: ReturnType<typeof useEntry<D>>;
   noun: string;
   list: { label: string; href: string };
-  /** Shows the saved copy, whether or not it is public. */
-  preview: string;
+  /** Shows the saved copy, whether or not it is public. Left out, like `address`, for something without a page of its own. */
+  preview?: string;
   /** Where visitors find it. */
-  address: string;
+  address?: string;
   /** Published, but only from a later date. */
   scheduled?: boolean;
   duplicate: () => Promise<Result<{ id: string }>>;
   remove: () => Promise<Result>;
   children: ReactNode;
-  details: ReactNode;
-  seo: { fallback: { title: string; description: string }; site: string };
+  details?: ReactNode;
+  seo?: { fallback: { title: string; description: string }; site: string };
 }) {
   const { draft, stored, dirty, busy, set, save } = entry;
   const router = useRouter();
@@ -60,7 +61,7 @@ export function EntryForm<D extends Basics>({
   const isPublished = stored.status === "published";
   const waiting = busy || other.busy;
 
-  function openPreview() {
+  function openPreview(preview: string) {
     // Browsers only allow a new tab right at the click, so it opens first and fills in after the save.
     const tab = window.open("", "_blank");
     const show = () => {
@@ -101,15 +102,17 @@ export function EntryForm<D extends Basics>({
               },
             ]}
           />
-          {isPublished && !scheduled ? (
+          {address && isPublished && !scheduled ? (
             <a href={address} target="_blank" rel="noopener" className={buttonClass({}, "max-sm:!px-3")}>
               <SquareArrowOutUpRight size={16} aria-hidden />
               <span className="max-sm:sr-only">View</span>
             </a>
           ) : (
-            <Button icon={Eye} disabled={waiting} onClick={openPreview} className="max-sm:!px-3">
-              <span className="max-sm:sr-only">Preview</span>
-            </Button>
+            preview && (
+              <Button icon={Eye} disabled={waiting} onClick={() => openPreview(preview)} className="max-sm:!px-3">
+                <span className="max-sm:sr-only">Preview</span>
+              </Button>
+            )
           )}
           {isPublished ? (
             <Button variant="primary" busy={busy} disabled={!dirty || waiting} onClick={() => save()} className="min-w-20">
@@ -128,7 +131,7 @@ export function EntryForm<D extends Basics>({
                     done: () =>
                       scheduled
                         ? toast.success(`Your ${noun} is scheduled.`)
-                        : toast.success(`Your ${noun} is public.`, { action: { label: "View", onClick: () => window.open(address, "_blank", "noopener") } }),
+                        : toast.success(`Your ${noun} is public.`, address ? { action: { label: "View", onClick: () => window.open(address, "_blank", "noopener") } } : undefined),
                   })
                 }
               >
@@ -139,25 +142,29 @@ export function EntryForm<D extends Basics>({
         </div>
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={clsx("grid items-start gap-5", details || seo ? "xl:grid-cols-[minmax(0,1fr)_20rem]" : "max-w-2xl")}>
         <div className="grid min-w-0 gap-5 rounded-panel border bg-panel p-4 sm:p-5">{children}</div>
-        <div className="grid min-w-0 gap-5">
-          <div className="grid gap-5 rounded-panel border bg-panel p-4 sm:p-5">{details}</div>
-          <details className="group rounded-panel border bg-panel">
-            <summary className="flex min-h-12 items-center justify-between px-4 font-semibold sm:px-5 [&::-webkit-details-marker]:hidden">
-              Search and sharing
-              <span className="text-sm font-normal text-dim group-open:hidden">{draft.seo.hidden ? "Hidden" : "Automatic"}</span>
-            </summary>
-            <div className="border-t p-4 sm:p-5">
-              <SeoFields
-                value={draft.seo}
-                onChange={(change) => set({ seo: { ...draft.seo, ...change } } as Partial<D>)}
-                fallback={seo.fallback}
-                address={`${seo.site}${address}`}
-              />
-            </div>
-          </details>
-        </div>
+        {(details || seo) && (
+          <div className="grid min-w-0 gap-5">
+            {details && <div className="grid gap-5 rounded-panel border bg-panel p-4 sm:p-5">{details}</div>}
+            {seo && (
+              <details className="group rounded-panel border bg-panel">
+                <summary className="flex min-h-12 items-center justify-between px-4 font-semibold sm:px-5 [&::-webkit-details-marker]:hidden">
+                  Search and sharing
+                  <span className="text-sm font-normal text-dim group-open:hidden">{draft.seo.hidden ? "Hidden" : "Automatic"}</span>
+                </summary>
+                <div className="border-t p-4 sm:p-5">
+                  <SeoFields
+                    value={draft.seo}
+                    onChange={(change) => set({ seo: { ...draft.seo, ...change } } as Partial<D>)}
+                    fallback={seo.fallback}
+                    address={`${seo.site}${address ?? ""}`}
+                  />
+                </div>
+              </details>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

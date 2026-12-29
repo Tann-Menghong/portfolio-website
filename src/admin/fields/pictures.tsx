@@ -9,6 +9,7 @@ import { Button, IconButton } from "@/admin/ui/button";
 import { Input, labelledButton } from "@/admin/ui/form";
 import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
 import type { ImageValue } from "@/lib/content/values";
+import { newId } from "@/lib/id";
 import { thumbnail } from "@/lib/images";
 
 type Picture = NonNullable<ImageValue>;
@@ -181,4 +182,15 @@ export function GalleryInput({ value, onChange, createId }: { value: GalleryImag
       </Button>
     </div>
   );
+}
+
+/** The same for a plain list of images, which have no ids of their own. */
+export function PicturesInput({ value, onChange }: { value: Picture[]; onChange: (images: Picture[]) => void }) {
+  const seen = new Map<string, number>();
+  const images = value.map((image) => {
+    const nth = (seen.get(image.src) ?? 0) + 1;
+    seen.set(image.src, nth);
+    return { id: `${image.src} ${nth}`, image };
+  });
+  return <GalleryInput value={images} onChange={(next) => onChange(next.map(({ image }) => image))} createId={newId} />;
 }

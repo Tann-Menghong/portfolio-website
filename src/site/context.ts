@@ -17,6 +17,9 @@ export type RenderContext = {
 /** The words islands need for their arrow buttons. */
 export const arrows = ({ site: { labels } }: RenderContext) => ({ close: labels.close, previous: labels.previous, next: labels.next });
 
+/** The words above a list that can be filtered or searched. */
+export const filterWords = ({ site: { labels } }: RenderContext) => ({ all: labels.allTags, search: labels.search, none: labels.noMatches });
+
 /** Connects an element to the form field behind it, so clicking it in the editor opens that field. */
 export function editable(ctx: RenderContext, field: string, item?: string) {
   return ctx.preview ? { "data-field": field, ...(item ? { "data-item": item } : {}) } : {};

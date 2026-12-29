@@ -1,10 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { Search, X } from "lucide-react";
+import { Search, Star, X } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { useLibrary } from "@/admin/library";
-import { IconButton } from "@/admin/ui/button";
+import { Button, IconButton } from "@/admin/ui/button";
 import { Input, labelledButton } from "@/admin/ui/form";
 import { Popover } from "@/admin/ui/overlay";
 import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
@@ -110,6 +110,65 @@ export function IconInput({ value, onChange, id }: { value: string; onChange: (i
         ))}
       </div>
     </Popover>
+  );
+}
+
+/** A number with what stands before and after it, such as a currency or a unit. An empty box is null. */
+export function NumberInput({
+  value,
+  onChange,
+  before,
+  after,
+  ...ids
+}: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  before?: string;
+  after?: string;
+  id?: string;
+  "aria-describedby"?: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      {before && <span className="shrink-0 text-dim">{before}</span>}
+      <Input
+        {...ids}
+        type="number"
+        step="any"
+        value={value ?? ""}
+        onChange={(event) => {
+          const next = event.target.valueAsNumber;
+          onChange(Number.isFinite(next) ? next : null);
+        }}
+        className="max-w-40"
+      />
+      {after && <span className="shrink-0 text-dim">{after}</span>}
+    </div>
+  );
+}
+
+export function RatingInput({ label, value, onChange }: { label: string; value: number; onChange: (stars: number) => void }) {
+  const name = useId();
+  return (
+    <div role="radiogroup" aria-label={label} className="-ms-1.5 flex items-center">
+      {[1, 2, 3, 4, 5].map((stars) => (
+        <label
+          key={stars}
+          className={clsx(
+            "grid size-9 cursor-pointer place-items-center rounded-control hover:bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-brand",
+            stars <= value ? "text-brand" : "text-dim",
+          )}
+        >
+          <input type="radio" name={name} checked={value === stars} onChange={() => onChange(stars)} aria-label={`${stars} of 5`} className="sr-only" />
+          <Star size={20} fill={stars <= value ? "currentColor" : "none"} aria-hidden />
+        </label>
+      ))}
+      {value > 0 && (
+        <Button size="sm" variant="ghost" onClick={() => onChange(0)} className="ms-1">
+          Clear
+        </Button>
+      )}
+    </div>
   );
 }
 

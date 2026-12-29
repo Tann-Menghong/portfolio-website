@@ -10,6 +10,7 @@ import { edgeProps } from "../edges";
 import { cx, Picture } from "../ui/parts";
 import { About, Levels, People, Skills, Text, Timeline } from "./about";
 import { Columns, Contact, Cta, Divider, Downloads, Faq, Form, Html, Links, Marquee } from "./blocks";
+import { Collection, collectionOf, entriesOf } from "./collection";
 import { chooseEmbed, Compare, EmbedSection, Gallery, PictureSection, Video } from "./media";
 import { Hero } from "./opening";
 import { Awards, Logos, Stats, Testimonials } from "./proof";
@@ -20,6 +21,7 @@ const VIEWS = {
   hero: Hero,
   projects: Projects,
   posts: Posts,
+  collection: Collection,
   about: About,
   text: Text,
   services: Services,
@@ -124,11 +126,15 @@ function isEmpty(section: Section, ctx: RenderContext, opensPage: boolean): bool
       return !opensPage && !section.props.items.length;
     case "form":
       return !askable(section.props.questions).some((question) => question.kind !== "title");
-    // A page that is about your projects or posts says so even before the first one.
+    // A page that is about your projects, posts or talks says so even before the first one.
     case "projects":
       return !opensPage && !chooseProjects(section.props, ctx.catalog.projects).length;
     case "posts":
       return !opensPage && !choosePosts(section.props, ctx.catalog.posts).length;
+    case "collection": {
+      const collection = collectionOf(section.props, ctx);
+      return !opensPage && !(collection && entriesOf(section.props, collection, ctx).length);
+    }
     default:
       return false;
   }

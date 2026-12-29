@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { pages, posts, projects, referrers, views } from "@/db/schema";
 import { slugFrom } from "@/lib/text";
 import { HINT_COOKIE } from "@/server/auth";
-import { getSite } from "@/server/content";
+import { getEntryByPath, getSite } from "@/server/content";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +58,7 @@ async function knownPath(path: string): Promise<string | null> {
             .from(posts)
             .where(and(eq(posts.slug, entry[2]), eq(posts.status, "published"), lte(posts.publishedAt, new Date())))
         : await db.select({ id: pages.id }).from(pages).where(and(eq(pages.slug, clean.slice(1)), eq(pages.status, "published")));
-  return row ? clean : null;
+  return row || (await getEntryByPath(clean.slice(1))) ? clean : null;
 }
 
 function referrerHost(from: unknown, own: string | null): string | null {

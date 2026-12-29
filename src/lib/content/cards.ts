@@ -1,6 +1,7 @@
+import type { CollectionCard } from "./collections";
 import type { ImageValue } from "./values";
 
-/** Trimmed-down projects and posts, as sections list them. */
+/** Trimmed-down projects, posts and entries, as sections list them. */
 
 export type ProjectCard = {
   id: string;
@@ -27,7 +28,13 @@ export type PostCard = {
   sample: boolean;
 };
 
-export type Catalog = { projects: ProjectCard[]; posts: PostCard[] };
+export type Catalog = {
+  projects: ProjectCard[];
+  posts: PostCard[];
+  collections: CollectionCard[];
+  /** The day this was read, which decides what is still to come. Like 2027-03-31. */
+  today: string;
+};
 
 export const projectHref = (slug: string) => `/projects/${slug}`;
 export const postHref = (slug: string) => `/blog/${slug}`;

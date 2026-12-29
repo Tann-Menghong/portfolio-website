@@ -2,6 +2,7 @@ import "server-only";
 import sanitizeHtml from "sanitize-html";
 import { createLowlight, common } from "lowlight";
 import { srcSet } from "@/lib/images";
+import { escapeHtml } from "@/lib/text";
 
 /** Embeds allowed inside posts and project pages. */
 const EMBED_HOSTS = ["www.youtube-nocookie.com", "www.youtube.com", "player.vimeo.com"];
@@ -43,7 +44,6 @@ const lowlight = createLowlight(common);
 
 type HastNode = { type: string; value?: string; properties?: { className?: string[] }; children?: HastNode[] };
 
-const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const unescapeHtml = (text: string) =>
   text
     .replace(/&lt;/g, "<")

@@ -3,16 +3,38 @@
 import clsx from "clsx";
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { useLibrary, type Library } from "@/admin/library";
 import { Input } from "@/admin/ui/form";
 import { Dialog } from "@/admin/ui/overlay";
 import { createSection, SECTION_TYPES, SECTIONS, type Section, type SectionType } from "@/lib/content/sections";
 import { Wireframe } from "./wireframes";
 
-const GROUPS = [...new Set(SECTION_TYPES.map((type) => SECTIONS[type].group))];
+/** Something to add: a kind of section, or one that already knows which collection it shows. */
+type Choice = { key: string; type: SectionType; label: string; description: string; group: string; search: string; create: () => Section };
 
-/** How well a kind of section fits what was typed: 0 is best, null is not at all. */
-function rank(type: SectionType, query: string): number | null {
+const KINDS = SECTION_TYPES.map((type): Choice => {
   const { label, description, group, search = "" }: { label: string; description: string; group: string; search?: string } = SECTIONS[type];
+  return { key: type, type, label, description, group, search, create: () => createSection(type) };
+});
+
+function allChoices(collections: Library["collections"]): Choice[] {
+  if (!collections.length) return KINDS;
+  const own = collections.map(
+    ({ id, name }): Choice => ({
+      key: id,
+      type: "collection",
+      label: name,
+      description: "Your collection, as cards, rows, a table or pictures.",
+      group: "Your collections",
+      search: "collection",
+      create: () => createSection("collection", { collection: id, heading: name }),
+    }),
+  );
+  return KINDS.flatMap((choice) => (choice.type === "collection" ? own : [choice]));
+}
+
+/** How well a choice fits what was typed: 0 is best, null is not at all. */
+function rank({ label, search, description, group }: Choice, query: string): number | null {
   const words = query.toLowerCase().split(/\s+/);
   const levels = [label, `${label} ${search}`, `${label} ${search} ${description} ${group}`];
   const level = levels.findIndex((level) => words.every((word) => level.toLowerCase().includes(word)));
@@ -20,11 +42,12 @@ function rank(type: SectionType, query: string): number | null {
 }
 
 /** The best matches first, and otherwise in the usual order. */
-const search = (query: string) =>
-  SECTION_TYPES.map((type) => ({ type, rank: rank(type, query) }))
+const search = (choices: Choice[], query: string) =>
+  choices
+    .map((choice) => ({ choice, rank: rank(choice, query) }))
     .filter((entry) => entry.rank !== null)
     .sort((a, b) => a.rank! - b.rank!)
-    .map((entry) => entry.type);
+    .map((entry) => entry.choice);
 
 export function AddSection({ open, onOpenChange, onAdd }: { open: boolean; onOpenChange: (open: boolean) => void; onAdd: (section: Section) => void }) {
   return (
@@ -36,9 +59,11 @@ export function AddSection({ open, onOpenChange, onAdd }: { open: boolean; onOpe
 
 /** Inside the dialog, so that the search starts empty each time it opens. */
 function Choices({ onAdd }: { onAdd: (section: Section) => void }) {
+  const { collections } = useLibrary();
   const [typed, setTyped] = useState("");
+  const choices = allChoices(collections);
   const query = typed.trim();
-  const found = query ? search(query) : [];
+  const found = query ? search(choices, query) : [];
 
   return (
     <>
@@ -46,7 +71,7 @@ function Choices({ onAdd }: { onAdd: (section: Section) => void }) {
         className="sticky top-0 z-10 -mx-5 bg-panel px-5 pt-0.5 pb-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (found.length) onAdd(createSection(found[0]));
+          if (found.length) onAdd(found[0].create());
         }}
       >
         <div className="relative">
@@ -64,17 +89,17 @@ function Choices({ onAdd }: { onAdd: (section: Section) => void }) {
       {query ? (
         <div aria-live="polite" className="pt-1">
           {found.length ? (
-            <Kinds types={found} onAdd={onAdd} best={found[0]} />
+            <Cards choices={found} onAdd={onAdd} best={found[0]} />
           ) : (
             <p className="py-6 text-center text-dim">No section matches “{query}”. “Text” and “Columns” hold almost anything.</p>
           )}
         </div>
       ) : (
         <div className="grid gap-7 pt-1">
-          {GROUPS.map((group) => (
+          {[...new Set(choices.map((choice) => choice.group))].map((group) => (
             <section key={group}>
               <h3 className="mb-2.5 text-sm font-medium text-dim">{group}</h3>
-              <Kinds types={SECTION_TYPES.filter((type) => SECTIONS[type].group === group)} onAdd={onAdd} />
+              <Cards choices={choices.filter((choice) => choice.group === group)} onAdd={onAdd} />
             </section>
           ))}
         </div>
@@ -84,25 +109,25 @@ function Choices({ onAdd }: { onAdd: (section: Section) => void }) {
 }
 
 /** `best` is the one that the Enter key adds while searching. */
-function Kinds({ types, onAdd, best }: { types: SectionType[]; onAdd: (section: Section) => void; best?: SectionType }) {
+function Cards({ choices, onAdd, best }: { choices: Choice[]; onAdd: (section: Section) => void; best?: Choice }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {types.map((type) => (
-        <li key={type}>
+      {choices.map((choice) => (
+        <li key={choice.key}>
           <button
             type="button"
-            onClick={() => onAdd(createSection(type))}
+            onClick={() => onAdd(choice.create())}
             className={clsx(
               "flex h-full w-full items-start gap-3.5 rounded-control border p-2.5 text-start transition-colors hover:border-brand hover:bg-brand-soft",
-              type === best && "border-brand",
+              choice === best && "border-brand",
             )}
           >
             <span className="w-24 shrink-0 overflow-hidden rounded-[4px] border">
-              <Wireframe type={type} />
+              <Wireframe type={choice.type} />
             </span>
             <span className="min-w-0">
-              <span className="block font-medium">{SECTIONS[type].label}</span>
-              <span className="block text-sm leading-snug text-dim">{SECTIONS[type].description}</span>
+              <span className="block font-medium">{choice.label}</span>
+              <span className="block text-sm leading-snug text-dim">{choice.description}</span>
             </span>
           </button>
         </li>

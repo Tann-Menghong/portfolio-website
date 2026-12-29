@@ -38,9 +38,19 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
+export const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 /** True when a rich text value has nothing to show. */
 export function isBlankHtml(html: string): boolean {
   return !/<(img|hr|iframe)\b/i.test(html) && stripHtml(html) === "";
+}
+
+/** Files are rarely named for reading: "yellow_house-02" becomes "Yellow house 02". */
+export function readableName(file: string): string {
+  const name = file.trim();
+  // Someone who used spaces has already named it for reading.
+  const words = /\s/.test(name) ? name : name.replace(/[-_]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function truncate(text: string, max: number): string {

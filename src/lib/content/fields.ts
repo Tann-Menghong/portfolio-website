@@ -1,3 +1,5 @@
+import type { CollectionQuestion } from "./entry-lists";
+
 /** Declarative form fields. The editor builds every settings form from these. */
 
 export type Option = { value: string; label: string };
@@ -14,7 +16,8 @@ export type Field<Name extends string = string> = Base<Name> &
   (
     | { kind: "text"; placeholder?: string }
     | { kind: "textarea"; placeholder?: string; rows?: number }
-    | { kind: "rich" }
+    /** `roomy` brings all the tools, for forms with space for them. */
+    | { kind: "rich"; roomy?: boolean }
     | { kind: "image" }
     | { kind: "file" }
     | { kind: "link" }
@@ -23,7 +26,12 @@ export type Field<Name extends string = string> = Base<Name> &
     | { kind: "choice"; options: Option[] }
     | { kind: "toggle" }
     | { kind: "slider"; min: number; max: number; step: number; unit?: string }
-    | { kind: "tags"; placeholder?: string }
+    | { kind: "tags"; placeholder?: string; suggestions?: string[] }
+    /** Between `before` and `after`, such as a currency or a unit. Empty is null. */
+    | { kind: "number"; before?: string; after?: string }
+    /** Out of five stars. */
+    | { kind: "rating" }
+    | { kind: "pictures" }
     | { kind: "icon" }
     | { kind: "color" }
     | { kind: "date" }
@@ -33,11 +41,16 @@ export type Field<Name extends string = string> = Base<Name> &
     | { kind: "projects" }
     | { kind: "projectTag" }
     | { kind: "postTag" }
+    | { kind: "collection" }
+    /** Choices that follow from the fields of the collection chosen in the same form. */
+    | { kind: "fromCollection"; question: CollectionQuestion }
     | {
         kind: "list";
         /** Singular noun, used in "Add …" and "Remove …". */
         item: string;
         title: (item: Record<string, unknown>) => string;
+        /** Said quietly beside the title. */
+        note?: (item: Record<string, unknown>) => string;
         fields: Field[];
         create: () => Record<string, unknown>;
         max?: number;

@@ -1,0 +1,371 @@
+/*
+ * Collections: entries as cards, rows, a table or pictures, and the page of one
+ * entry. site.css loads this into the same cascade layer as the other sections.
+ */
+
+/* Above a list */
+
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.list-tools .filter {
+  margin-bottom: 0;
+}
+
+.section[data-align="center"] .list-tools {
+  justify-content: center;
+}
+
+.list-search {
+  width: min(100%, 17rem);
+  min-height: 2.75rem;
+  padding: 0.45em 1em;
+  border: max(var(--border), 1px) solid color-mix(in oklab, var(--text) 55%, var(--bg));
+  border-radius: var(--button-radius);
+  background: transparent;
+  font-size: max(1em, 16px);
+}
+
+.list-search:hover {
+  border-color: var(--text);
+}
+
+.list-search::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* What an entry says about itself */
+
+.entry-name {
+  font-size: 1.3em;
+}
+
+.entry-row:hover .entry-name:has(a) {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.2em;
+}
+
+/* Nothing opens, so nothing should look like it does. */
+.project:not(:has(.cover-link)):hover .cover > * {
+  transform: none;
+}
+
+.entry-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 1.1rem;
+  color: var(--muted);
+}
+
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  vertical-align: -0.15em;
+  color: var(--link);
+}
+
+/* Above the link that covers the whole entry. */
+.entry-links {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.4rem;
+  width: fit-content;
+  margin-top: 0.35rem;
+}
+
+.card .entry-links {
+  margin-top: auto;
+  padding-top: 0.6rem;
+}
+
+/* Groups */
+
+.entry-group + .entry-group {
+  margin-top: clamp(2.5rem, 5cqi, 4rem);
+}
+
+.entry-group:not(:has([data-tags]:not([hidden]))) {
+  display: none;
+}
+
+h3.entry-group-name {
+  margin-bottom: 1.25rem;
+  font-size: 1.7em;
+}
+
+/* Rows */
+
+.entry-rows {
+  border-bottom: max(var(--border), 1px) solid var(--line);
+}
+
+.entry-rows > li {
+  border-top: max(var(--border), 1px) solid var(--line);
+}
+
+.entry-row.project {
+  flex-direction: row;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 1.35rem;
+}
+
+.entry-row .cover {
+  flex: none;
+  align-self: start;
+  width: 5rem;
+  border-radius: var(--radius-small);
+}
+
+.entry-row > .arrow {
+  display: none;
+}
+
+.entry-row-main {
+  flex: 1;
+  display: grid;
+  gap: 0.35rem 2rem;
+}
+
+/* On a phone, the date and the price share the first line. */
+.entry-row-main[data-dated] {
+  grid-template: "start end" "text text" / minmax(0, 1fr) auto;
+}
+
+.entry-row-start {
+  grid-area: start;
+}
+
+[data-dated] > .entry-row-text {
+  grid-area: text;
+}
+
+[data-dated] > .entry-row-end {
+  grid-area: end;
+}
+
+.entry-row-text {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+}
+
+.entry-row-text > p {
+  max-width: 42em;
+  color: var(--muted);
+}
+
+@container page (min-width: 760px) {
+  .entry-row-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .entry-row-main[data-dated] {
+    grid-template: "start text end" / 9rem minmax(0, 1fr) auto;
+  }
+
+  .entry-row > .arrow {
+    display: block;
+  }
+
+  .entry-row:hover > .arrow {
+    transform: translateX(5px);
+  }
+}
+
+/* Table */
+
+.entry-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.entry-table :is(th, td) {
+  padding: 0.95rem 1.75rem 0.95rem 0;
+  font-weight: inherit;
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.entry-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.entry-table tr {
+  border-bottom: max(var(--border), 1px) solid var(--line);
+}
+
+.entry-table thead th {
+  padding-block: 0 0.7rem;
+  font-size: 0.94em;
+  color: var(--muted);
+}
+
+.entry-table tbody tr:not(.entry-group-name) > th {
+  font-weight: 600;
+}
+
+.entry-table tbody > tr > th a {
+  text-decoration-color: var(--line);
+}
+
+.entry-table tbody > tr > th a:hover {
+  text-decoration-color: currentColor;
+}
+
+.entry-table [data-kind="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+@container page (min-width: 720px) {
+  .entry-table [data-kind="number"] {
+    text-align: end;
+  }
+}
+
+.entry-table .text-link {
+  min-height: 0;
+}
+
+.entry-table .btn {
+  min-height: 2.5rem;
+  padding-block: 0.4em;
+}
+
+tr.entry-group-name th {
+  padding-top: 2.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.35em;
+  font-weight: var(--heading-weight);
+}
+
+thead + tbody > tr.entry-group-name th {
+  padding-top: 1.75rem;
+}
+
+@container page (max-width: 719.9px) {
+  .entry-table,
+  .entry-table :is(tbody, tr, th, td) {
+    display: block;
+  }
+
+  .entry-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .entry-table tbody tr {
+    display: grid;
+    gap: 0.25rem;
+    padding-block: 1.1rem;
+  }
+
+  .entry-table tbody:first-of-type > tr:first-child:not(.entry-group-name) {
+    border-top: max(var(--border), 1px) solid var(--line);
+  }
+
+  .entry-table tbody :is(th, td) {
+    padding: 0;
+  }
+
+  .entry-table tbody tr:not(.entry-group-name) > th {
+    font-size: 1.1em;
+  }
+
+  .entry-table tr.entry-group-name {
+    padding-block: 1.75rem 0.75rem;
+  }
+
+  .entry-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(6rem, 35%) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .entry-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+
+  .entry-table td[data-empty] {
+    display: none;
+  }
+}
+
+/* Pictures */
+
+.gallery a.entry-frame {
+  cursor: pointer;
+}
+
+.gallery figcaption strong {
+  display: block;
+  font-size: 1.05em;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gallery .cover {
+  width: 100%;
+}
+
+/* The page of one entry */
+
+/* Book covers and posters keep their shape, beside the text instead of across the page. */
+.entry-portrait {
+  max-width: 20rem;
+}
+
+.entry-portrait img {
+  width: 100%;
+  border-radius: var(--radius);
+}
+
+.entry-flags {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+
+.entry-flags li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.entry-parts {
+  display: grid;
+  gap: 2.75rem;
+}
+
+.entry-part > h2 {
+  margin-bottom: 0.8rem;
+  font-size: calc(1.6em * min(var(--heading-size), 1.15));
+  line-height: 1.15;
+}
+
+.next-tall {
+  width: min(15rem, 60%);
+}
+
+@container page (min-width: 760px) {
+  .next-tall {
+    justify-self: end;
+    width: 15rem;
+  }
+}

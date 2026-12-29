@@ -2,25 +2,37 @@
 
 import clsx from "clsx";
 import {
-  FileText, House, Images, Inbox, Layers, LogOut, Menu as MenuIcon, Palette, PenLine, Settings, SquareArrowOutUpRight, X, type LucideIcon,
+  FileText, House, Images, Inbox, Layers, LibraryBig, LogOut, Menu as MenuIcon, Palette, PenLine, Settings, SquareArrowOutUpRight, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useState, type ReactNode } from "react";
 import { signOut } from "@/server/actions/account";
+import { useLibrary } from "./library";
 import { IconButton } from "./ui/button";
 
-type Item = { href: string; label: string; icon: LucideIcon; badge?: number };
+type Item = { href: string; label: string; icon: LucideIcon; badge?: number; within?: { href: string; label: string }[] };
+
+const linkClass =
+  "flex min-h-10 items-center gap-3 rounded-control px-3 font-medium text-dim transition-colors hover:bg-sunken hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-text";
 
 function Nav({ unread, onNavigate }: { unread: number; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { collections } = useLibrary();
+  const isIn = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const items: Item[] = [
     { href: "/admin", label: "Overview", icon: House },
     { href: "/admin/pages", label: "Pages", icon: FileText },
     { href: "/admin/design", label: "Design", icon: Palette },
     { href: "/admin/projects", label: "Projects", icon: Layers },
     { href: "/admin/posts", label: "Posts", icon: PenLine },
+    {
+      href: "/admin/collections",
+      label: "Collections",
+      icon: LibraryBig,
+      within: collections.map(({ id, name }) => ({ href: `/admin/collections/${id}`, label: name })),
+    },
     { href: "/admin/media", label: "Media", icon: Images },
     { href: "/admin/messages", label: "Messages", icon: Inbox, badge: unread },
     { href: "/admin/settings", label: "Settings", icon: Settings },
@@ -28,16 +40,11 @@ function Nav({ unread, onNavigate }: { unread: number; onNavigate?: () => void }
   return (
     <nav aria-label="Admin">
       <ul className="grid gap-0.5">
-        {items.map(({ href, label, icon: Icon, badge }) => {
-          const current = href === "/admin" ? pathname === href : pathname.startsWith(href);
+        {items.map(({ href, label, icon: Icon, badge, within = [] }) => {
+          const current = href === "/admin" ? pathname === href : isIn(href) && !within.some((item) => isIn(item.href));
           return (
             <li key={href}>
-              <Link
-                href={href}
-                onClick={onNavigate}
-                aria-current={current ? "page" : undefined}
-                className="flex min-h-10 items-center gap-3 rounded-control px-3 font-medium text-dim transition-colors hover:bg-sunken hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-text"
-              >
+              <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined} className={linkClass}>
                 <Icon size={18} aria-hidden />
                 <span className="flex-1">{label}</span>
                 {badge ? (
@@ -47,6 +54,17 @@ function Nav({ unread, onNavigate }: { unread: number; onNavigate?: () => void }
                   </span>
                 ) : null}
               </Link>
+              {within.length > 0 && (
+                <ul className="mt-0.5 grid gap-0.5">
+                  {within.map((item) => (
+                    <li key={item.href}>
+                      <Link href={item.href} onClick={onNavigate} aria-current={isIn(item.href) ? "page" : undefined} className={clsx(linkClass, "!min-h-9 ps-[2.625rem]")}>
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}

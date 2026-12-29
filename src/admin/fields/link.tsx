@@ -60,9 +60,9 @@ export function HrefInput({
         >
           <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your site" aria-label="Search your site" />
           <div className="mt-2 max-h-64 overflow-y-auto">
-            {(["Pages", "Projects", "Posts"] as const).map((group) => {
+            {[...new Set(shown.map((link) => link.group))].map((group) => {
               const rows = shown.filter((link) => link.group === group);
-              return rows.length ? (
+              return (
                 <div key={group} className="mb-2">
                   <p className="px-2 py-1 text-xs text-dim">{group}</p>
                   {rows.map((link) => (
@@ -77,7 +77,7 @@ export function HrefInput({
                     </button>
                   ))}
                 </div>
-              ) : null;
+              );
             })}
             {!shown.length && <p className="px-2 py-3 text-sm text-dim">Nothing matches.</p>}
           </div>

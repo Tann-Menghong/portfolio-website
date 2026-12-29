@@ -2,7 +2,7 @@ import "server-only";
 import { desc, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { getDb } from "@/db";
-import { media, mediaFiles, pages, posts, projects, settings } from "@/db/schema";
+import { entries, media, mediaFiles, pages, posts, projects, settings } from "@/db/schema";
 import { newId } from "@/lib/id";
 import { IMAGE_WIDTHS, MAX_IMAGE_WIDTH } from "@/lib/images";
 import { extensionOf, FILE_TYPES, fileSize, RASTER_TYPES, type MediaItem } from "@/lib/media";
@@ -101,10 +101,11 @@ export async function findUses(id: string): Promise<{ label: string; href: strin
   const db = await getDb();
   const needle = `%/media/${id}/%`;
   const has = (...columns: unknown[]) => sql.join(columns.map((column) => sql`${column} like ${needle}`), sql` or `);
-  const [inPages, inProjects, inPosts, inSettings] = await db.batch([
+  const [inPages, inProjects, inPosts, inEntries, inSettings] = await db.batch([
     db.select({ id: pages.id, title: pages.title }).from(pages).where(has(pages.sections, pages.seo)),
     db.select({ id: projects.id, title: projects.title }).from(projects).where(has(projects.cover, projects.gallery, projects.body, projects.seo)),
     db.select({ id: posts.id, title: posts.title }).from(posts).where(has(posts.cover, posts.body, posts.seo)),
+    db.select({ id: entries.id, title: entries.title, collection: entries.collectionId }).from(entries).where(has(entries.values, entries.seo)),
     db.select({ key: settings.key }).from(settings).where(has(settings.value)),
   ]);
   const places: Record<string, { label: string; href: string }> = {
@@ -120,6 +121,7 @@ export async function findUses(id: string): Promise<{ label: string; href: strin
     ...inPages.map((page) => ({ label: page.title, href: `/admin/editor/${page.id}` })),
     ...inProjects.map((project) => ({ label: project.title, href: `/admin/projects/${project.id}` })),
     ...inPosts.map((post) => ({ label: post.title, href: `/admin/posts/${post.id}` })),
+    ...inEntries.map((entry) => ({ label: entry.title, href: `/admin/collections/${entry.collection}/${entry.id}` })),
     ...inSettings.flatMap(({ key }) => places[key] ?? []),
   ];
 }
@@ -132,6 +134,7 @@ export async function countUsed(ids: string[]): Promise<number> {
       db.select({ sections: pages.sections, seo: pages.seo }).from(pages),
       db.select({ cover: projects.cover, gallery: projects.gallery, body: projects.body, seo: projects.seo }).from(projects),
       db.select({ cover: posts.cover, body: posts.body, seo: posts.seo }).from(posts),
+      db.select({ values: entries.values, seo: entries.seo }).from(entries),
       db.select({ value: settings.value }).from(settings),
     ]),
   );

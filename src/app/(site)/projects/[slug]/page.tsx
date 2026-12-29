@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { projectHref } from "@/lib/content/cards";
 import { slugFrom, stripHtml, truncate } from "@/lib/text";
-import { getListPaths, getProjectBySlug, getSite, nextProject } from "@/server/content";
+import { getListPaths, getProjectBySlug, getSite, nextOf } from "@/server/content";
 import { getContext } from "@/server/context";
 import { describe, jsonLd, personLd, shareImage, siteUrl } from "@/server/metadata";
 import { movedTo } from "@/server/publish";
@@ -44,7 +44,7 @@ export default async function ProjectPage({ params }: Props) {
         html={renderRich(project.body)}
         ctx={ctx}
         listHref={lists.projects}
-        next={nextProject(ctx.catalog.projects, project.id)}
+        next={nextOf(ctx.catalog.projects, project.id)}
       />
       <script
         type="application/ld+json"

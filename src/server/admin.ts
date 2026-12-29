@@ -1,7 +1,8 @@
 import "server-only";
-import { asc, desc, eq, gte, and, lt, ne, sql } from "drizzle-orm";
+import { asc, desc, eq, gte, and, like, lt, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { messages, pages, posts, projects, referrers, views } from "@/db/schema";
+import { collections, entries, messages, pages, posts, projects, referrers, views } from "@/db/schema";
+import { collectionDraft, coverOf, entryDraft, entryHref, filledIn, plainText, readValues } from "@/lib/content/collections";
 import { chosenDate, postDraft, projectDraft } from "@/lib/content/entries";
 import { parseSections } from "@/lib/content/sections";
 import { getCatalog, getSite } from "./content";
@@ -23,7 +24,7 @@ export async function getTraffic(days = 30) {
   const from = isoDay(today - (days - 1) * DAY);
   const before = isoDay(today - (2 * days - 1) * DAY);
   const total = sql<number>`sum(${views.count})`;
-  const [perDay, [previous], topPaths, topHosts, pageRows, projectRows, postRows] = await db.batch([
+  const [perDay, [previous], topPaths, topHosts, pageRows, projectRows, postRows, entryRows] = await db.batch([
     db.select({ day: views.day, count: total }).from(views).where(gte(views.day, from)).groupBy(views.day),
     db.select({ count: sql<number>`coalesce(${total}, 0)` }).from(views).where(and(gte(views.day, before), lt(views.day, from))),
     db.select({ path: views.path, count: total }).from(views).where(gte(views.day, from)).groupBy(views.path).orderBy(desc(total)).limit(6),
@@ -37,12 +38,14 @@ export async function getTraffic(days = 30) {
     db.select({ slug: pages.slug, title: pages.title }).from(pages),
     db.select({ slug: projects.slug, title: projects.title }).from(projects),
     db.select({ slug: posts.slug, title: posts.title }).from(posts),
+    db.select({ slug: entries.slug, title: entries.title, collection: { slug: collections.slug } }).from(entries).innerJoin(collections, eq(entries.collectionId, collections.id)),
   ]);
   const counts = new Map(perDay.map((row) => [row.day, row.count]));
   const titles = new Map<string, string>([
     ...pageRows.map((row) => [`/${row.slug}`, row.title] as [string, string]),
     ...projectRows.map((row) => [`/projects/${row.slug}`, row.title] as [string, string]),
     ...postRows.map((row) => [`/blog/${row.slug}`, row.title] as [string, string]),
+    ...entryRows.map((row) => [entryHref(row.collection, row), row.title] as [string, string]),
   ]);
   const series = Array.from({ length: days }, (_, i) => {
     const day = isoDay(today - (days - 1 - i) * DAY);
@@ -183,6 +186,75 @@ export async function getPostForm(id: string) {
   const db = await getDb();
   const [row] = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
   return row ? { readAt, draft: postDraft.parse({ ...row, publishedAt: chosenDate(row) }) } : null;
+}
+
+export async function listCollections() {
+  const db = await getDb();
+  const [rows, counts] = await db.batch([
+    db.select().from(collections).orderBy(asc(collections.position), asc(collections.createdAt)),
+    db.select({ id: entries.collectionId, count: sql<number>`count(*)` }).from(entries).groupBy(entries.collectionId),
+  ]);
+  return rows.map(({ id, slug, name, singular, pages }) => ({ id, slug, name, singular, pages, count: counts.find((row) => row.id === id)?.count ?? 0 }));
+}
+
+/** A collection with its entries, drafts included, and the pages that show it. */
+export async function getCollection(id: string) {
+  const readAt = Date.now();
+  const db = await getDb();
+  const [{ seo }, [[collection], rows, shownOn]] = await Promise.all([
+    getSite(),
+    db.batch([
+      db.select().from(collections).where(eq(collections.id, id)).limit(1),
+      db
+        .select({ id: entries.id, slug: entries.slug, title: entries.title, values: entries.values, status: entries.status })
+        .from(entries)
+        .where(eq(entries.collectionId, id))
+        .orderBy(asc(entries.position), desc(entries.createdAt)),
+      db.select({ id: pages.id, title: pages.title, status: pages.status }).from(pages).where(like(pages.sections, `%"collection":"${id}"%`)),
+    ]),
+  ]);
+  if (!collection) return null;
+  const { fields } = collection;
+  const brief = fields.filter((field) => field.listed && !["long", "rich", "link"].includes(field.kind));
+  return {
+    readAt,
+    collection,
+    shownOn,
+    pictured: fields.some(({ kind }) => kind === "picture" || kind === "pictures"),
+    entries: rows.map(({ values, ...row }) => ({
+      ...row,
+      cover: coverOf(fields, values),
+      note: filledIn(brief, values)
+        .map((item) => plainText(item, seo.language))
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(", "),
+    })),
+  };
+}
+
+/** A collection as its setup screen edits it, and how many entries have something in each field. */
+export async function getCollectionSetup(id: string) {
+  const readAt = Date.now();
+  const db = await getDb();
+  const [[collection], rows] = await db.batch([
+    db.select().from(collections).where(eq(collections.id, id)).limit(1),
+    db.select({ values: entries.values }).from(entries).where(eq(entries.collectionId, id)),
+  ]);
+  if (!collection) return null;
+  const used: Record<string, number> = {};
+  for (const { values } of rows) for (const { field } of filledIn(collection.fields, values)) used[field.id] = (used[field.id] ?? 0) + 1;
+  return { readAt, draft: collectionDraft.parse(collection), used };
+}
+
+/** One entry as its form edits it. */
+export async function getEntryForm(id: string) {
+  const readAt = Date.now();
+  const db = await getDb();
+  const [found] = await db.select({ entry: entries, collection: collections }).from(entries).innerJoin(collections, eq(entries.collectionId, collections.id)).where(eq(entries.id, id)).limit(1);
+  if (!found) return null;
+  const { entry, collection } = found;
+  return { readAt, collection, draft: { ...entryDraft.parse(entry), values: readValues(collection.fields, entry.values) } };
 }
 
 /** Everything the page editor needs, or null when there is no such page. */

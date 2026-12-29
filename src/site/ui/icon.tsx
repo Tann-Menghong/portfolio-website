@@ -59,6 +59,16 @@ export function Tick() {
   );
 }
 
+export function Stars({ value }: { value: number }) {
+  return (
+    <span className="stars" role="img" aria-label={`${value}/5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} size={17} strokeWidth={1.75} fill={n <= value ? "currentColor" : "none"} aria-hidden="true" />
+      ))}
+    </span>
+  );
+}
+
 export function DownloadArrow() {
   return (
     <svg className="arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

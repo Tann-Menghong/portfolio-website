@@ -1,4 +1,5 @@
-import { index, integer, primaryKey, sqliteTable, text, blob } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, blob, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { EntryField, Values } from "@/lib/content/collections";
 import type { ImageValue, LinkValue, RawSection, SeoValue } from "@/lib/content/values";
 import type { Answer } from "@/lib/forms";
 
@@ -108,6 +109,42 @@ export const posts = sqliteTable(
   (t) => [index("posts_published_idx").on(t.status, t.publishedAt)],
 );
 
+/** Content types of the owner's own, such as talks or books. */
+export const collections = sqliteTable("collections", {
+  id: id(),
+  /** The first part of its entries' addresses. */
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  /** What one entry is called, as in "New talk". */
+  singular: text("singular").notNull(),
+  fields: text("fields", { mode: "json" }).$type<EntryField[]>().notNull(),
+  /** Whether every entry has a page of its own. */
+  pages: integer("pages", { mode: "boolean" }).notNull().default(true),
+  position: integer("position").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const entries = sqliteTable(
+  "entries",
+  {
+    id: id(),
+    collectionId: text("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    /** What was filled in, by the id of the field. */
+    values: text("values", { mode: "json" }).$type<Values>().notNull(),
+    status: text("status", { enum: ["draft", "published"] }).notNull().default("draft"),
+    position: integer("position").notNull().default(0),
+    seo: text("seo", { mode: "json" }).$type<SeoValue>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("entries_address_idx").on(t.collectionId, t.slug), index("entries_position_idx").on(t.collectionId, t.status, t.position)],
+);
+
 /** Earlier versions of pages and of the site design, for the editor's history. */
 export const revisions = sqliteTable(
   "revisions",
@@ -197,5 +234,7 @@ export type User = typeof users.$inferSelect;
 export type Page = typeof pages.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Post = typeof posts.$inferSelect;
+export type Collection = typeof collections.$inferSelect;
+export type Entry = typeof entries.$inferSelect;
 export type Media = typeof media.$inferSelect;
 export type Message = typeof messages.$inferSelect;

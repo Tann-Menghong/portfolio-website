@@ -1,8 +1,8 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
-import { eq, ne, and, sql, type SQL } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { pages, posts, projects, settings } from "@/db/schema";
+import { collections, entries, pages, posts, projects, settings } from "@/db/schema";
 import { Problem } from "./auth";
 
 /** Call after anything a visitor can see has changed. Pages are rebuilt on their next visit. */
@@ -19,40 +19,61 @@ export function refreshAdmin(): void {
 
 /** First parts of an address that belong to the site itself. */
 const RESERVED = new Set(["admin", "api", "media", "brand", "fonts", "_next", "feed.xml", "sitemap.xml", "robots.txt"]);
+/** First parts whose second part is something the site keeps. */
+const LISTS: Record<string, string> = { projects: "projects", blog: "posts" };
 
-type Table = typeof pages | typeof projects | typeof posts;
+/** Where an address has to be unique: among all pages, for instance, or among the entries of one collection. */
+type Place = typeof pages | typeof projects | typeof posts | typeof collections | { entriesOf: { id: string; slug: string } };
 
-async function isTaken(table: Table, slug: string, ownId: string | null): Promise<boolean> {
+async function isTaken(place: Place, slug: string, ownId: string | null): Promise<boolean> {
   const db = await getDb();
-  const same: SQL = eq(table.slug, slug);
-  const [row] = await db
-    .select({ id: table.id })
-    .from(table)
-    .where(ownId ? and(same, ne(table.id, ownId)) : same)
-    .limit(1);
-  return Boolean(row);
+  const mine = (table: { id: typeof pages.id | typeof entries.id }) => (ownId ? ne(table.id, ownId) : undefined);
+  if ("entriesOf" in place) {
+    const { id, slug: first } = place.entriesOf;
+    const [found, page] = await db.batch([
+      db.select({ id: entries.id }).from(entries).where(and(eq(entries.collectionId, id), eq(entries.slug, slug), mine(entries))).limit(1),
+      // A page that was there before the collection keeps its address.
+      db.select({ id: pages.id }).from(pages).where(eq(pages.slug, `${first}/${slug}`)).limit(1),
+    ]);
+    return found.length + page.length > 0;
+  }
+  const table = place as typeof pages;
+  const found = await db.select({ id: table.id }).from(table).where(and(eq(table.slug, slug), mine(table))).limit(1);
+  return found.length > 0;
+}
+
+/** Why an address can't be given out here, or null when it can. */
+async function refusal(place: Place, slug: string): Promise<string | null> {
+  const [first, second, ...more] = slug.split("/");
+  if ((place === pages || place === collections) && RESERVED.has(first)) return `Addresses starting with “${first}” are used by the site itself. Choose another.`;
+  const list = Object.hasOwn(LISTS, first) ? LISTS[first] : null;
+  if (place === collections && list) return `Addresses under /${first}/ already belong to your ${list}. Choose another.`;
+  if (place === pages && second && !more.length) {
+    if (list) return `Addresses under /${first}/ belong to your ${list}. Choose another.`;
+    const db = await getDb();
+    const [collection] = await db.select({ name: collections.name }).from(collections).where(eq(collections.slug, first)).limit(1);
+    if (collection) return `Addresses under /${first}/ belong to “${collection.name}”. Choose another.`;
+  }
+  return null;
 }
 
 /** The first free address among `wanted`, `wanted-2`, `wanted-3` and so on. */
-export async function freeSlug(table: Table, wanted: string, ownId: string | null = null): Promise<string> {
-  const base = wanted || "untitled";
+export async function freeSlug(place: Place, wanted: string, ownId: string | null = null): Promise<string> {
+  let base = wanted || "untitled";
+  // Below an address that belongs to something else, no number would help.
+  if (base.includes("/") && (await refusal(place, base))) base = base.replaceAll("/", "-");
   for (let n = 1; ; n++) {
     const slug = n === 1 ? base : `${base}-${n}`;
-    if (!RESERVED.has(slug.split("/")[0]) && !(await isTaken(table, slug, ownId))) return slug;
+    if (!(await refusal(place, slug)) && !(await isTaken(place, slug, ownId))) return slug;
   }
 }
 
 /** For an address someone typed on purpose: accept it or say what is wrong with it. */
-export async function claimSlug(table: Table, slug: string, ownId: string | null): Promise<string> {
+export async function claimSlug(place: Place, slug: string, ownId: string | null): Promise<string> {
   if (!slug) throw new Problem("Add an address, using letters or numbers.");
-  const first = slug.split("/")[0];
-  if (table === pages) {
-    if (RESERVED.has(first)) throw new Problem(`Addresses starting with “${first}” are used by the site itself. Choose another.`);
-    if (/^(projects|blog)\/[^/]+$/.test(slug)) {
-      throw new Problem(`Addresses under /${first}/ belong to your ${first === "blog" ? "posts" : "projects"}. Choose another.`);
-    }
-  }
-  if (await isTaken(table, slug, ownId)) throw new Problem(`“${slug}” is already in use. Choose another address.`);
+  const problem = await refusal(place, slug);
+  if (problem) throw new Problem(problem);
+  if (await isTaken(place, slug, ownId)) throw new Problem(`“${slug}” is already in use. Choose another address.`);
   return slug;
 }
 
@@ -66,9 +87,16 @@ async function readRedirects(): Promise<Record<string, string>> {
   return (row?.value ?? {}) as Record<string, string>;
 }
 
+/** Everything below an address, for a collection that moved with all its entries. */
+export const below = (slug: string) => `/${slug}/*`;
+
 /** Where a page that has since moved can be found now. */
 export async function movedTo(path: string): Promise<string | null> {
-  return (await readRedirects())[path] ?? null;
+  const redirects = await readRedirects();
+  if (redirects[path]) return redirects[path];
+  const [, first, second, ...more] = path.split("/");
+  const moved = second && !more.length ? redirects[below(first)] : undefined;
+  return moved ? moved.replace("*", () => second) : null;
 }
 
 /** Remembers a renamed address, so links already out in the world keep working. */

@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import { countTags, postHref, projectHref, type PostCard, type ProjectCard } from "@/lib/content/cards";
 import type { SectionProps } from "@/lib/content/sections";
 import { fillIn } from "@/lib/text";
-import { editable, itemWords, words, type RenderContext } from "../context";
-import { TagFilter } from "../islands/tag-filter";
+import { editable, filterWords, itemWords, words, type RenderContext } from "../context";
+import { ListFilter } from "../islands/list-filter";
 import { Arrow, Icon, Tick } from "../ui/icon";
 import { ButtonLink, Cover, cx, DateText, Lines, SmartLink, Tags, TextLink } from "../ui/parts";
 import { Empty, SectionHead, type SectionViewProps } from "./shared";
@@ -25,9 +25,7 @@ export function Projects({ props, ctx, as, id }: SectionViewProps<SectionProps<"
   return (
     <>
       <SectionHead heading={props.heading} intro={props.intro} link={props.link} ctx={ctx} as={as} />
-      {props.filter && tags.length > 1 && (
-        <TagFilter target={listId} all={ctx.site.labels.allTags} tags={tags.map((t) => t.tag)} />
-      )}
+      {props.filter && tags.length > 1 && <ListFilter target={listId} labels={filterWords(ctx)} tags={tags.map((t) => t.tag)} />}
       {projects.length ? (
         <ul
           id={listId}

@@ -2,9 +2,11 @@ import "server-only";
 import { cache } from "react";
 import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { pages, posts, projects, settings } from "@/db/schema";
+import { collections, entries, pages, posts, projects, settings } from "@/db/schema";
 import type { Catalog } from "@/lib/content/cards";
+import { readValues } from "@/lib/content/collections";
 import { parseSite, type Site } from "@/lib/content/site";
+import { dayIn } from "@/lib/text";
 
 /** Reads shared by the public site and the admin. `cache` keeps each to one query per request. */
 
@@ -32,7 +34,7 @@ export const projectCard = {
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
   const db = await getDb();
-  const [projectRows, postRows] = await db.batch([
+  const [projectRows, postRows, collectionRows, entryRows] = await db.batch([
     db.select(projectCard).from(projects).where(eq(projects.status, "published")).orderBy(asc(projects.position), desc(projects.createdAt)),
     db
       .select({
@@ -49,8 +51,23 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
       .from(posts)
       .where(live())
       .orderBy(desc(posts.publishedAt)),
+    db.select().from(collections).orderBy(asc(collections.position), asc(collections.createdAt)),
+    db
+      .select({ id: entries.id, collectionId: entries.collectionId, slug: entries.slug, title: entries.title, values: entries.values })
+      .from(entries)
+      .where(eq(entries.status, "published"))
+      .orderBy(asc(entries.position), desc(entries.createdAt)),
   ]);
-  return { projects: projectRows, posts: postRows.map((post) => ({ ...post, date: post.date.toISOString() })) };
+  return {
+    projects: projectRows,
+    posts: postRows.map((post) => ({ ...post, date: post.date.toISOString() })),
+    collections: collectionRows.map(({ id, slug, name, singular, pages, fields }) => {
+      const short = fields.filter((field) => field.kind !== "rich");
+      const own = entryRows.filter((entry) => entry.collectionId === id);
+      return { id, slug, name, singular, pages, fields, entries: own.map(({ id, slug, title, values }) => ({ id, slug, title, values: readValues(short, values) })) };
+    }),
+    today: dayIn((await getSite()).seo.timeZone),
+  };
 });
 
 export const getPageBySlug = cache(async (slug: string) => {
@@ -86,33 +103,47 @@ export const getPostBySlug = cache(async (slug: string) => {
   return post ?? null;
 });
 
+/** What lives at /talks/my-talk, if that is an entry of a collection. */
+export const getEntryByPath = cache(async (path: string) => {
+  const [first, second, ...more] = path.split("/");
+  if (!first || !second || more.length) return null;
+  const db = await getDb();
+  const [found] = await db
+    .select({ entry: entries, collection: collections })
+    .from(entries)
+    .innerJoin(collections, eq(entries.collectionId, collections.id))
+    .where(and(eq(collections.slug, first), eq(collections.pages, true), eq(entries.slug, second), eq(entries.status, "published")))
+    .limit(1);
+  return found ?? null;
+});
+
 export function readingMinutes(html: string): number {
   return Math.max(1, Math.round(html.length / 1300));
 }
 
 /**
- * Where "All projects" and "All posts" should lead. Pages can be renamed, moved or
- * deleted, so this looks for whichever page actually shows the list.
+ * Where "All projects", "All posts" and the lists of a collection are. Pages can be renamed,
+ * moved or deleted, so this looks for whichever page actually shows the list.
  */
-export const getListPaths = cache(async (): Promise<{ projects: string | null; posts: string | null }> => {
+export const getListPaths = cache(async () => {
   const db = await getDb();
   const rows = await db.select({ slug: pages.slug, sections: pages.sections }).from(pages).where(eq(pages.status, "published"));
-  const find = (type: "projects" | "posts") => {
-    const lists = rows.flatMap(({ slug, sections }) =>
-      sections
-        .filter((section) => section.type === type && !section.hidden)
-        .map(({ props }) => ({
-          slug,
-          complete: !props.limit && (type === "projects" ? props.source === "all" : !props.tag),
-        })),
-    );
-    const best = lists.find((l) => l.complete) ?? lists.find((l) => l.slug) ?? lists[0];
-    return best ? `/${best.slug}` : null;
+  const shown = rows.flatMap(({ slug, sections }) => sections.filter((section) => !section.hidden).map(({ type, props }) => ({ slug, type, props })));
+  type Props = Record<string, unknown>;
+  const find = (type: string, complete: (props: Props) => boolean, own: (props: Props) => boolean = () => true) => {
+    const lists = shown.filter((section) => section.type === type && own(section.props));
+    const best = lists.find(({ props }) => !props.limit && complete(props)) ?? lists.find(({ slug }) => slug) ?? lists[0];
+    return { path: best ? `/${best.slug}` : null, order: String(best?.props.order ?? ""), only: String(best?.props.only ?? "") };
   };
-  return { projects: find("projects"), posts: find("posts") };
+  return {
+    projects: find("projects", ({ source }) => source === "all").path,
+    posts: find("posts", ({ tag }) => !tag).path,
+    collection: (id: string) => find("collection", ({ only }) => !only, ({ collection }) => collection === id),
+  };
 });
 
-export function nextProject<T extends { id: string }>(all: T[], id: string): T | null {
+/** The one after this in the list, starting over at the end. */
+export function nextOf<T extends { id: string }>(all: T[], id: string): T | null {
   if (all.length < 2) return null;
   return all[(all.findIndex((p) => p.id === id) + 1) % all.length];
 }

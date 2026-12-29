@@ -8,9 +8,13 @@ import { loadMedia } from "@/admin/media/store";
 import { Button, buttonClass } from "@/admin/ui/button";
 import { Panel } from "@/admin/ui/layout";
 import { useConfirm } from "@/admin/ui/overlay";
+import type { Restored } from "@/lib/backup";
 import { openBackup, restoreBackup } from "./restore";
 
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const inWords = ({ pages, projects, posts, collections }: Restored) =>
+  // British English leaves out the comma before "and", like the rest of the admin.
+  new Intl.ListFormat("en-GB").format([count(pages, "page"), count(projects, "project"), count(posts, "post"), ...(collections ? [count(collections, "collection")] : [])]);
 
 export function BackupSettings() {
   const input = useRef<HTMLInputElement>(null);
@@ -31,11 +35,12 @@ export function BackupSettings() {
     setProgress({ done: 0, total: 0 });
     try {
       const backup = await openBackup(file);
-      const { pages, projects, posts } = backup.content;
+      const { pages, projects, posts, collections } = backup.content;
+      const has = inWords({ pages: pages.length, projects: projects.length, posts: posts.length, collections: collections.length });
       const made = new Intl.DateTimeFormat("en", { dateStyle: "long", timeStyle: "short" }).format(backup.exportedAt);
       const sure = await confirm({
         title: "Replace your site with this backup?",
-        body: `It was made on ${made} and has ${count(pages.length, "page")}, ${count(projects.length, "project")} and ${count(posts.length, "post")}. They replace everything on your site now, design and settings included. Your messages, your files and your sign-in stay.`,
+        body: `It was made on ${made} and has ${has}. They replace everything on your site now, design and settings included. Your messages, your files and your sign-in stay.`,
         action: "Replace my site",
         danger: true,
       });
@@ -44,7 +49,7 @@ export function BackupSettings() {
       const restored = await restoreBackup(file, backup, (done) => setProgress({ done, total: backup.files }));
       void loadMedia();
       router.refresh();
-      toast.success(`Restored ${count(restored.pages, "page")}, ${count(restored.projects, "project")} and ${count(restored.posts, "post")}.`);
+      toast.success(`Restored ${inWords(restored)}.`);
       if (restored.skipped) {
         toast.error(`${count(restored.skipped, "file")} ${restored.skipped === 1 ? "was" : "were"} too large for this server. Upload ${restored.skipped === 1 ? "it" : "them"} again in a smaller size.`);
       }
@@ -59,7 +64,7 @@ export function BackupSettings() {
     <div className="grid gap-5">
       <Panel title="Download a backup">
         <p className="max-w-prose text-dim">
-          One file with your pages, projects, posts, design, settings and media. Messages, visitor counts and your password aren’t in it.
+          One file with your pages, projects, posts, collections, design, settings and media. Messages, visitor counts and your password aren’t in it.
         </p>
         <a href="/api/backup" download className={buttonClass({ variant: "primary" }, "mt-4")}>
           <Download size={16} aria-hidden /> Download backup

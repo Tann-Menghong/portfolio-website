@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Copy, ImagePlus, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { useLibrary } from "@/admin/library";
@@ -8,15 +9,16 @@ import { useMediaPicker } from "@/admin/media/shared";
 import { Button, IconButton } from "@/admin/ui/button";
 import { Field as Row, Input, Segmented, Select, Slider, Switch, Textarea } from "@/admin/ui/form";
 import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
+import { collectionOptions } from "@/lib/content/entry-lists";
 import type { Field, FieldGroup } from "@/lib/content/fields";
 import type { Edge, ImageValue, LinkValue } from "@/lib/content/values";
 import { newId } from "@/lib/id";
 import { ColorInput } from "./color";
 import { EdgeInput } from "./edge";
 import { HrefInput, LinkInput } from "./link";
-import { FileInput, ImageInput } from "./pictures";
+import { FileInput, ImageInput, PicturesInput } from "./pictures";
 import { RichInput } from "./rich";
-import { IconInput, ProjectsInput, TagsInput } from "./small";
+import { IconInput, NumberInput, ProjectsInput, RatingInput, TagsInput } from "./small";
 
 type Values = Record<string, unknown>;
 
@@ -43,7 +45,7 @@ export function FieldForm({
       {fields.map((field) =>
         field.when && !field.when(value) ? null : (
           <Focusable key={field.name} name={field.name} focus={focus}>
-            <Control field={field} value={value[field.name]} onChange={(next) => onChange(field.name, next)} focus={focus?.field === field.name ? focus : null} />
+            <Control field={field} form={value} onChange={(next) => onChange(field.name, next)} focus={focus?.field === field.name ? focus : null} />
           </Focusable>
         ),
       )}
@@ -96,8 +98,9 @@ function Focusable({ name, focus, children }: { name: string; focus?: FieldFocus
   );
 }
 
-function Control({ field, value, onChange, focus }: { field: Field; value: unknown; onChange: (value: unknown) => void; focus: FieldFocus | null }) {
+function Control({ field, form, onChange, focus }: { field: Field; /** All values, for fields that depend on another. */ form: Values; onChange: (value: unknown) => void; focus: FieldFocus | null }) {
   const library = useLibrary();
+  const value = form[field.name];
   const text = typeof value === "string" ? value : "";
 
   switch (field.kind) {
@@ -111,11 +114,17 @@ function Control({ field, value, onChange, focus }: { field: Field; value: unkno
       return <ColorInput label={field.label} help={field.help} value={text} onChange={onChange} />;
     case "choice":
     case "edge":
+    case "rating":
+    case "pictures":
       return (
         <div className="grid gap-1.5">
           <span className="text-sm font-medium">{field.label}</span>
           {field.kind === "edge" ? (
             <EdgeInput label={field.label} value={text as Edge} onChange={onChange} />
+          ) : field.kind === "rating" ? (
+            <RatingInput label={field.label} value={Number(value) || 0} onChange={onChange} />
+          ) : field.kind === "pictures" ? (
+            <PicturesInput value={(value as NonNullable<ImageValue>[]) ?? []} onChange={onChange} />
           ) : (
             <Segmented label={field.label} options={field.options} value={text} onChange={onChange} />
           )}
@@ -164,7 +173,7 @@ function Control({ field, value, onChange, focus }: { field: Field; value: unkno
                   />
                 );
               case "rich":
-                return <RichInput id={ids.id} label={field.label} value={text} onChange={onChange} compact />;
+                return <RichInput id={ids.id} label={field.label} value={text} onChange={onChange} compact={!field.roomy} />;
               case "image":
                 return <ImageInput id={ids.id} value={(value as ImageValue) ?? null} onChange={onChange} />;
               case "file":
@@ -174,9 +183,40 @@ function Control({ field, value, onChange, focus }: { field: Field; value: unkno
               case "select":
                 return <Select {...ids} options={field.options} value={text} onChange={(event) => onChange(event.target.value)} />;
               case "tags":
-                return <TagsInput id={ids.id} value={(value as string[]) ?? []} onChange={onChange} placeholder={field.placeholder} />;
+                return <TagsInput id={ids.id} value={(value as string[]) ?? []} onChange={onChange} placeholder={field.placeholder} suggestions={field.suggestions} />;
+              case "number":
+                return <NumberInput {...ids} value={(value as number | null) ?? null} onChange={onChange} before={field.before} after={field.after} />;
               case "icon":
                 return <IconInput id={ids.id} value={text} onChange={onChange} />;
+              case "collection":
+                return library.collections.length ? (
+                  <Select
+                    {...ids}
+                    value={library.collections.some(({ id }) => id === text) ? text : ""}
+                    onChange={(event) => onChange(event.target.value)}
+                    options={[{ value: "", label: "Choose one" }, ...library.collections.map(({ id, name }) => ({ value: id, label: name }))]}
+                  />
+                ) : (
+                  <p className="text-sm text-dim">
+                    You haven’t made one yet.{" "}
+                    <Link href="/admin/collections?new" className="font-medium text-brand-text underline">
+                      Make a collection
+                    </Link>
+                  </p>
+                );
+              case "fromCollection": {
+                const collection = library.collections.find(({ id }) => id === form.collection);
+                const choices = collectionOptions(field.question, collection?.fields ?? [], collection?.tags ?? {});
+                return (
+                  <Select
+                    {...ids}
+                    options={choices}
+                    // A choice about a field that is gone does nothing, like the first one.
+                    value={choices.some((choice) => choice.value === text) ? text : ""}
+                    onChange={(event) => onChange(event.target.value)}
+                  />
+                );
+              }
               case "projects":
                 return <ProjectsInput value={(value as string[]) ?? []} onChange={onChange} />;
               case "projectTag":
@@ -225,7 +265,7 @@ function ListInput({ field, value, onChange, focus }: { field: ListField; value:
 
   return (
     <div className="grid gap-1.5">
-      <span className="text-sm font-medium">{field.label}</span>
+      {field.label && <span className="text-sm font-medium">{field.label}</span>}
       {field.help && <p className="text-sm text-dim">{field.help}</p>}
       {value.length > 0 && (
         <Sortable items={value} idOf={idOf} onReorder={onChange}>
@@ -247,6 +287,7 @@ function ListInput({ field, value, onChange, focus }: { field: ListField; value:
                           className="flex min-h-10 min-w-0 flex-1 items-center gap-2 pe-2.5 text-start"
                         >
                           <span className="flex-1 truncate text-sm">{title}</span>
+                          {field.note && <span className="shrink-0 text-sm text-dim">{field.note(item)}</span>}
                           <ChevronDown size={16} className={clsx("shrink-0 text-dim transition-transform", expanded && "rotate-180")} aria-hidden />
                         </button>
                       </div>

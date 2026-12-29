@@ -10,6 +10,7 @@
 @import "./layers.css";
 @import "./art/art.css" layer(parts);
 @import "./blocks.css" layer(sections);
+@import "./collection.css" layer(sections);
 
 /* ── Base ─────────────────────────────────────────────────────────────────── */
 

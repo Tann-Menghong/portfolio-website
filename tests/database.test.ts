@@ -115,7 +115,7 @@ describe("backup", () => {
 
     await restoreMediaRows(rowsOf(lines, "media"));
     const counts = await restoreContent(Object.fromEntries(["settings", "pages", "projects", "posts"].map((table) => [table, rowsOf(lines, table)])));
-    expect(counts).toEqual({ pages: before.pages.length, projects: before.projects.length, posts: before.posts.length });
+    expect(counts).toEqual({ pages: before.pages.length, projects: before.projects.length, posts: before.posts.length, collections: 0 });
 
     const withoutStamp = (rows: { id: string; updatedAt: Date }[]) =>
       rows.map(({ updatedAt: _, ...row }) => row).sort((a, b) => a.id.localeCompare(b.id));

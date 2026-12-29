@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanPath, fillIn, followsTitle, isBlankHtml, isTimeZone, safeHref, slugFrom, slugify, stripHtml, textDirection, truncate } from "@/lib/text";
+import { cleanPath, fillIn, followsTitle, isBlankHtml, isTimeZone, readableName, safeHref, slugFrom, slugify, stripHtml, textDirection, truncate } from "@/lib/text";
 import { embedFor, embedHost, mapFor } from "@/lib/embeds";
 import { platformOf } from "@/admin/settings/socials";
 
@@ -12,6 +12,10 @@ describe("addresses", () => {
     ["日本語 テスト", "日本語-テスト"],
     ["  --  ", ""],
   ])("turns %j into %j", (title, slug) => expect(slugify(title)).toBe(slug));
+
+  it("makes words of a file name, unless it already has some", () => {
+    expect(["yellow_house-02", "DSC_0234", "Black-and-white pier", " évora "].map(readableName)).toEqual(["Yellow house 02", "DSC 0234", "Black-and-white pier", "Évora"]);
+  });
 
   it("keeps the parts of a longer address and drops empty ones", () => {
     expect(cleanPath("/Work//2024 & later/")).toBe("work/2024-later");

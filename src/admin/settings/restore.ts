@@ -1,13 +1,12 @@
-import { BACKUP_FORMAT } from "@/lib/backup";
+import { BACKUP_FORMAT, type Restored } from "@/lib/backup";
 
 /** Reads a backup in the browser and sends it to the server piece by piece. */
 
 type Row = Record<string, unknown>;
 type StoredFile = { mediaId: string; file: string; mime: string; data: string };
-type Content = Record<"settings" | "pages" | "projects" | "posts", Row[]>;
+type Content = Record<"settings" | "pages" | "projects" | "posts" | "collections" | "entries", Row[]>;
 
 export type Backup = { exportedAt: Date; content: Content; media: Row[]; files: number };
-export type Restored = { pages: number; projects: number; posts: number; /** Files too large for this server. */ skipped: number };
 
 const DAMAGED = "This file isn’t a backup from this site, or it’s damaged.";
 /** Files make up nearly all of a backup, so they're recognised without reading the whole line. */
@@ -52,7 +51,7 @@ export async function openBackup(file: File): Promise<Backup> {
     if (!backup) {
       if (typeof data.portfolio !== "number") throw new Error(DAMAGED);
       if (data.portfolio > BACKUP_FORMAT) throw new Error("This backup comes from a newer version of the site. Update this one first.");
-      backup = { exportedAt: new Date(data.exportedAt ?? 0), content: { settings: [], pages: [], projects: [], posts: [] }, media: [], files: 0 };
+      backup = { exportedAt: new Date(data.exportedAt ?? 0), content: { settings: [], pages: [], projects: [], posts: [], collections: [], entries: [] }, media: [], files: 0 };
     } else if (data.table === "media" && data.row) {
       backup.media.push(data.row);
     } else if (data.table && data.row && data.table in backup.content) {
@@ -78,8 +77,8 @@ const post = async (body: unknown) => {
   return response;
 };
 
-/** Files go first and content last, so a restore that stops halfway leaves the site as it was. */
-export async function restoreBackup(file: File, backup: Backup, onProgress: (done: number) => void): Promise<Restored> {
+/** Files go first and content last, so a restore that stops halfway leaves the site as it was. `skipped` counts files too large for this server. */
+export async function restoreBackup(file: File, backup: Backup, onProgress: (done: number) => void): Promise<Restored & { skipped: number }> {
   let skipped = 0;
   let done = 0;
   if (backup.media.length) await post({ media: backup.media });
@@ -100,7 +99,7 @@ export async function restoreBackup(file: File, backup: Backup, onProgress: (don
   }
   await Promise.all(underway);
 
-  const counts = (await (await post({ content: backup.content })).json()) as Omit<Restored, "skipped">;
+  const counts = (await (await post({ content: backup.content })).json()) as Restored;
   return { ...counts, skipped };
 }
 

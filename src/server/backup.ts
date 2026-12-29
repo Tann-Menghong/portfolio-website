@@ -2,23 +2,25 @@ import "server-only";
 import { and, asc, eq, ne, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { media, mediaFiles, pages, posts, projects, revisions, settings } from "@/db/schema";
+import { collections, entries, media, mediaFiles, pages, posts, projects, revisions, settings } from "@/db/schema";
+import { collectionDraft, entryDraft } from "@/lib/content/collections";
 import { postDraft, projectDraft } from "@/lib/content/entries";
 import { SITE_SCHEMAS, type SiteKey } from "@/lib/content/site";
 import { asRecord, bool, seoValue, str, type RawSection } from "@/lib/content/values";
 import { cleanPath } from "@/lib/text";
-import { BACKUP_FORMAT } from "@/lib/backup";
+import { BACKUP_FORMAT, type Restored } from "@/lib/backup";
 import { FILE_TYPES } from "@/lib/media";
 import { parseLooks } from "@/lib/theme/looks";
 import { Problem } from "./auth";
 import { cleanSections } from "./clean";
+import { cleanValues } from "./collections";
 import { LOOKS_KEY } from "./looks";
 import { cleanRich } from "./rich";
 
 /*
  * A backup is a text file with one JSON object per line: a header, then every
- * setting, page, project and post, then the media library with its files. It
- * holds no account, no sessions, no messages and no visitor counts.
+ * setting, page, project, post and collection, then the media library with its
+ * files. It holds no account, no sessions, no messages and no visitor counts.
  */
 
 const isSiteKey = (key: string): key is SiteKey => Object.hasOwn(SITE_SCHEMAS, key);
@@ -47,6 +49,8 @@ async function* backupLines(): AsyncGenerator<unknown, void> {
   for (const row of await db.select().from(pages)) yield { table: "pages", row };
   for (const row of await db.select().from(projects).orderBy(asc(projects.position))) yield { table: "projects", row };
   for (const row of await db.select().from(posts)) yield { table: "posts", row };
+  for (const row of await db.select().from(collections)) yield { table: "collections", row };
+  for (const row of await db.select().from(entries)) yield { table: "entries", row };
   for (const row of await db.select().from(media)) yield { table: "media", row };
   // One file at a time, so a large library never has to fit in memory.
   const files = await db
@@ -88,6 +92,8 @@ const postRow = postDraft.extend({
   publishedAt: date,
   sample: bool(false),
 });
+const collectionRow = collectionDraft.extend({ ...stamps, slug: z.string().min(1), position: z.number().int().catch(0) });
+const entryRow = entryDraft.extend({ ...stamps, collectionId: key, slug: z.string().min(1), position: z.number().int().catch(0) });
 const settingRow = z.object({ key: z.string(), value: z.unknown() });
 const mediaRow = z.object({
   id: key,
@@ -107,6 +113,9 @@ const contentRows = z.object({
   pages: z.array(pageRow),
   projects: z.array(projectRow),
   posts: z.array(postRow),
+  // Backups from before there were collections have neither.
+  collections: z.array(collectionRow).default([]),
+  entries: z.array(entryRow).default([]),
 });
 
 export async function restoreMediaRows(input: unknown): Promise<void> {
@@ -128,7 +137,7 @@ export async function restoreFile(mediaId: string, file: string, mime: string, d
 }
 
 /** Replaces all content in one step: either everything is restored or nothing changes. */
-export async function restoreContent(input: unknown): Promise<{ pages: number; projects: number; posts: number }> {
+export async function restoreContent(input: unknown): Promise<Restored> {
   const parsed = contentRows.safeParse(input);
   if (!parsed.success) throw new Problem("This backup is damaged or incomplete, so nothing was changed.");
   const content = parsed.data;
@@ -144,17 +153,25 @@ export async function restoreContent(input: unknown): Promise<{ pages: number; p
     // Wording is stored as differences only; everything else as complete documents.
     return [{ key, value: key === "labels" ? object : SITE_SCHEMAS[key].parse(object), updatedAt: now }];
   });
+  const filled = content.entries.flatMap((row) => {
+    const collection = content.collections.find(({ id }) => id === row.collectionId);
+    return collection ? [{ ...row, values: cleanValues(collection.fields, row.values) }] : [];
+  });
   await db.batch([
     db.delete(pages),
     db.delete(projects),
     db.delete(posts),
+    db.delete(entries),
+    db.delete(collections),
     ...values.map((row) =>
       db.insert(settings).values(row).onConflictDoUpdate({ target: settings.key, set: { value: row.value, updatedAt: now } }),
     ),
     ...content.pages.map((row) => db.insert(pages).values({ ...row, status: row.slug === "" ? "published" : row.status, updatedAt: now })),
     ...content.projects.map((row) => db.insert(projects).values({ ...row, updatedAt: now })),
     ...content.posts.map((row) => db.insert(posts).values({ ...row, updatedAt: now })),
+    ...content.collections.map((row) => db.insert(collections).values({ ...row, updatedAt: now })),
+    ...filled.map((row) => db.insert(entries).values({ ...row, updatedAt: now })),
     db.delete(revisions).where(and(eq(revisions.entity, "page"), notInArray(revisions.entityId, sql`(select id from pages)`))),
   ]);
-  return { pages: content.pages.length, projects: content.projects.length, posts: content.posts.length };
+  return { pages: content.pages.length, projects: content.projects.length, posts: content.posts.length, collections: content.collections.length };
 }

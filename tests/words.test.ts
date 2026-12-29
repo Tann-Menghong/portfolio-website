@@ -72,7 +72,7 @@ function clickable(html: string): Found[] {
 }
 
 const plain = (text: string) => text.replace(/\s+/g, "");
-const context = (site: Site): RenderContext => ({ site, catalog: { projects: [], posts: [] }, pairs: artPairs(site.theme), preview: true });
+const context = (site: Site): RenderContext => ({ site, catalog: { projects: [], posts: [], collections: [], today: "2027-03-31" }, pairs: artPairs(site.theme), preview: true });
 const site = parseSite({});
 
 describe("words that can be changed on the page", () => {
