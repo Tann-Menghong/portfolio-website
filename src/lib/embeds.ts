@@ -1,3 +1,5 @@
+import { decoded } from "./text";
+
 export type Embed = { kind: "frame" | "file"; src: string };
 
 /**
@@ -103,7 +105,7 @@ function vimeo(_: URL, parts: string[]): string | null {
 
 function googleMap(url: URL, parts: string[]): string | null {
   if (parts[1] === "embed") return url.href;
-  const named = ["place", "search"].includes(parts[1]) ? decodeURIComponent((parts[2] ?? "").replace(/\+/g, " ")) : "";
+  const named = ["place", "search"].includes(parts[1]) ? decoded((parts[2] ?? "").replace(/\+/g, " ")) : "";
   const place = named || url.searchParams.get("q") || url.searchParams.get("query") || "";
   return mapFor(place)?.src ?? null;
 }

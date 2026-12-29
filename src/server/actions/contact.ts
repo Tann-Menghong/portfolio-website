@@ -56,8 +56,9 @@ export type FormState = {
 };
 
 /** Public: a form with the owner's own questions, which are looked up here rather than taken from the visitor. */
-export async function sendForm(section: string, _: FormState, data: FormData): Promise<FormState> {
+export async function sendForm(_: FormState, data: FormData): Promise<FormState> {
   if (data.get("company-website")) return { status: "sent" };
+  const section = String(data.get("form") ?? "");
   let values: FormState["values"];
   try {
     const form = await findForm(section);

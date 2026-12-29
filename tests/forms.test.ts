@@ -156,8 +156,9 @@ describe("sending a form", () => {
   };
   const send = (id: string, values: Record<string, string | string[]>) => {
     const data = new FormData();
+    data.set("form", id);
     for (const [key, value] of Object.entries(values)) for (const one of [value].flat()) data.append(key === "company-website" ? key : inputName({ id: key }), one);
-    return sendForm(id, { status: "idle" }, data);
+    return sendForm({ status: "idle" }, data);
   };
 
   const questions = [

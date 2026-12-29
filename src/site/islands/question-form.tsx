@@ -29,7 +29,7 @@ const INPUTS = {
 
 /** A form with questions of the owner's own. */
 export function QuestionForm({ id, questions, button, thanks, labels, preview }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(sendForm.bind(null, id), { status: "idle" });
+  const [state, action, pending] = useActionState<FormState, FormData>(sendForm, { status: "idle" });
   const form = useRef<HTMLFormElement>(null);
   const notice = useRef<HTMLParagraphElement>(null);
 
@@ -55,6 +55,7 @@ export function QuestionForm({ id, questions, button, thanks, labels, preview }:
           {problem}
         </p>
       )}
+      <input type="hidden" name="form" value={id} />
       {(preview ? questions : askable(questions)).map((item) => (
         <Asked key={item.id} item={item} labels={labels} values={state.values?.[item.id]} problem={state.problems?.[item.id]} preview={preview} />
       ))}

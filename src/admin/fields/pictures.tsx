@@ -11,6 +11,7 @@ import { DragHandle, Sortable, SortableItem } from "@/admin/ui/sortable";
 import type { ImageValue } from "@/lib/content/values";
 import { newId } from "@/lib/id";
 import { thumbnail } from "@/lib/images";
+import { decoded } from "@/lib/text";
 
 type Picture = NonNullable<ImageValue>;
 
@@ -114,7 +115,7 @@ export function FileInput({
     <div className="flex items-center gap-2 rounded-control border border-line-strong py-1 ps-3 pe-1">
       <FileText size={16} className="shrink-0 text-dim" aria-hidden />
       <a href={value} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm hover:underline">
-        {decodeURIComponent(value.split("/").pop() ?? value)}
+        {decoded(value.split("/").pop() ?? value)}
       </a>
       <Button size="sm" variant="ghost" {...labelledButton(id)} onClick={choose}>
         Replace

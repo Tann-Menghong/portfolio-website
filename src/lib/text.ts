@@ -76,15 +76,17 @@ export function fillIn(template: string, values: Record<string, string | number>
   return template.replace(/\{(\w+)\}/g, (whole, key) => (key in values ? String(values[key]) : whole));
 }
 
-/** Address segments arrive percent-encoded, which matters for slugs in other alphabets. */
-export function slugFrom(segments: string | string[] | undefined): string {
-  const joined = Array.isArray(segments) ? segments.join("/") : (segments ?? "");
+/** Undoes percent-encoding. Text that only looks encoded, like "100%", stays as it is. */
+export function decoded(text: string): string {
   try {
-    return decodeURIComponent(joined).normalize("NFC");
+    return decodeURIComponent(text);
   } catch {
-    return joined;
+    return text;
   }
 }
+
+/** Address segments arrive percent-encoded, which matters for slugs in other alphabets. */
+export const slugFrom = (segments: string | string[] | undefined): string => decoded([segments ?? ""].flat().join("/")).normalize("NFC");
 
 /** Arabic, Hebrew, Persian and other scripts that run right to left. */
 export function textDirection(language: string): "rtl" | undefined {

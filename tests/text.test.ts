@@ -93,6 +93,7 @@ describe("embeds", () => {
     ["https://docs.google.com/presentation/d/abc/edit#slide=1", "https://docs.google.com/presentation/d/abc/embed"],
     ["https://docs.google.com/forms/d/e/abc/viewform?usp=x", "https://docs.google.com/forms/d/e/abc/viewform?embedded=true"],
     ["https://www.google.com/maps/place/Nyhavn,+Copenhagen/@55.6,12.5,17z", "https://www.google.com/maps?q=Nyhavn%2C%20Copenhagen&output=embed"],
+    ["https://www.google.com/maps/place/100%+Pizza", "https://www.google.com/maps?q=100%25%20Pizza&output=embed"],
     ["https://example.com/page", "https://example.com/page"],
   ])("embeds %s", (typed, src) => expect(embedFor(typed)).toEqual({ kind: "frame", src }));
 
