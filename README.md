@@ -21,16 +21,19 @@ A new site is filled with sample projects and posts, so you can see how everythi
 
 ## What you can change
 
-- **Pages.** Make as many as you like. A page is a stack of sections that you add, reorder, duplicate, hide and delete next to a live preview. Click anything in the preview to jump to its field.
-- **Sections.** There are 19 kinds: hero, projects, writing, text and image, text, services, skills, skill levels, timeline, numbers, testimonials, logos, gallery, video or embed, questions, call to action, contact, custom HTML and divider. Most have several layouts, and each has its own background, spacing and width.
+- **Pages.** Make as many as you like, from nine templates or from scratch. A page is a stack of sections that you add, reorder, duplicate, hide and delete next to a live preview. Click any text in the preview and type.
+- **Sections.** There are 32 kinds, among them hero, projects, services, prices, timeline, people, testimonials, gallery, before and after, map, form, questions, columns, downloads and custom HTML. Most have several layouts, and each has its own background color or picture, edge, height, spacing and width.
 - **Projects and posts.** Rich text with pictures, video and highlighted code, plus covers, galleries, tags, drafts and previews. Posts can be scheduled, and there's an RSS feed.
-- **Design.** Start from one of nine looks. Then change the colors for light and dark mode, the fonts (33 are included, or use any Google font or your own file), corners, buttons, spacing, movement and artwork, or write your own CSS.
-- **Header, footer and wording.** The menu, logo and social links, and every label visitors see, so the site can be in any language.
+- **Collections.** Anything else you want to list, such as talks, publications, books, photos, events or products. You choose the fields. Visitors can search, filter and sort the list, and each entry can have a page of its own.
+- **Forms.** Build your own with 13 kinds of questions. Answers land in the inbox, and you can download them as a spreadsheet.
+- **Passwords.** Show a page or project only to the people you give a password to.
+- **Design.** Start from one of 16 looks, shuffle one, or take the colors from a picture. Then change the colors for light and dark mode, the fonts (33 are included, or use any Google font or your own file), corners, buttons, spacing, movement and artwork, or write your own CSS. Save the looks you like, or share them as a file.
+- **Header, footer and wording.** The menu, logo, social links and an announcement bar, and every label visitors see, so the site can be in any language.
 - **Search and sharing.** Titles, descriptions, share pictures, icon and site address.
 
 Projects and posts without a picture get artwork drawn in your colors.
 
-The admin also has an inbox for the contact form, a media library that resizes pictures for every screen, view counts without cookies, earlier versions of your pages and design, and backups.
+The admin also has an inbox for messages, a media library that resizes pictures for every screen, view counts without cookies, earlier versions of your pages and design, and backups.
 
 ## Put it online
 
@@ -88,14 +91,20 @@ All of these are optional on a host with a disk. Set them in the host's dashboar
 | `DATABASE_URL` | Where the data lives. Without it, `file:./data/portfolio.db`. |
 | `DATABASE_AUTH_TOKEN` | The token for a hosted database. |
 | `SETUP_CODE` | The code the setup page asks for. |
-| `SMTP_URL` | Sends you an email when someone uses the contact form, for example `smtps://user:password@smtp.example.com:465`. Messages are kept in the admin either way. |
+| `SMTP_URL` | Sends you an email when someone uses one of your forms, for example `smtps://user:password@smtp.example.com:465`. Messages are kept in the admin either way. |
 | `MAIL_FROM` | The sender of those emails, for example `Portfolio <website@example.com>`. |
 
 Once the site is online, set its address under Settings, Search and sharing. Search engines and link previews use it.
 
 ## Backups
 
-Settings, Backup downloads one file with your content, design, settings and media. Restoring it on another server moves the site there. Messages, view counts and your password aren't in it.
+Settings, Backup downloads one file with your content, design, settings and media. Restoring it on another server moves the site there. Messages, view counts and your sign-in aren't in it. Keep the file private: drafts and pages with a password are in it too.
+
+## Pages with a password
+
+Make a password under Settings, Passwords. Then choose it in the page's settings or in the project's form. Until visitors enter it, the site sends them only the name, and for a project also the summary and cover. Search engines are told to skip the page.
+
+Pictures and files have addresses of their own. Nobody can guess them, but someone you let in could pass one on.
 
 ## Forgot your password?
 
@@ -116,9 +125,9 @@ It's a [Next.js](https://nextjs.org) app in TypeScript, with [Drizzle](https://o
 | Folder | What's in it |
 | --- | --- |
 | `src/app` | Routes: the public site, the admin, the editor's preview and the API |
-| `src/site` | Everything visitors see, with plain CSS in `site.css` |
+| `src/site` | Everything visitors see, with plain CSS in `site.css` and the files beside it |
 | `src/admin` | Everything you see in the admin, with Tailwind |
-| `src/lib/content` | What sections, projects, posts and settings are made of |
+| `src/lib/content` | What sections, projects, posts, collections and settings are made of |
 | `src/lib/theme` | Looks, colors, fonts and the CSS made from them |
 | `src/server` | Sign-in, saving, media, email and backups |
 | `src/db` | Tables and sample content |
@@ -133,7 +142,7 @@ npm run db:generate # after changing src/db/schema.ts
 
 ### Adding a kind of section
 
-1. Describe it in `src/lib/content/sections.ts`: its label, its data and the fields for editing it. The admin builds the form from this.
+1. Describe it in one of the files in `src/lib/content/sections`: its label, its data and the fields for editing it. The admin builds the form from this.
 2. Write its component in `src/site/sections` and add it to `index.tsx` there.
 3. Draw its thumbnail in `src/admin/editor/wireframes.tsx`.
 
