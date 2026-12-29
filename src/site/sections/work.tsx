@@ -4,7 +4,7 @@ import type { SectionProps } from "@/lib/content/sections";
 import { fillIn } from "@/lib/text";
 import { editable, filterWords, itemWords, words, type RenderContext } from "../context";
 import { ListFilter } from "../islands/list-filter";
-import { Arrow, Icon, Tick } from "../ui/icon";
+import { Arrow, Icon, LockMark, Tick } from "../ui/icon";
 import { ButtonLink, Cover, cx, DateText, Lines, SmartLink, Tags, TextLink } from "../ui/parts";
 import { Empty, SectionHead, type SectionViewProps } from "./shared";
 
@@ -49,6 +49,7 @@ export function Projects({ props, ctx, as, id }: SectionViewProps<SectionProps<"
                     <SmartLink href={projectHref(project.slug)} className="cover-link">
                       {project.title}
                     </SmartLink>
+                    {project.locked && <LockMark label={ctx.site.labels.lockedMark} />}
                   </h3>
                   {props.showSummary && project.summary && <p>{project.summary}</p>}
                   <div className="meta">

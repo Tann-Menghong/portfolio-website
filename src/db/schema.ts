@@ -4,6 +4,8 @@ import type { ImageValue, LinkValue, RawSection, SeoValue } from "@/lib/content/
 import type { Answer } from "@/lib/forms";
 
 const id = () => text("id").primaryKey();
+/** Which password opens it (see server/locks). Empty means nobody needs one. */
+const lock = () => text("lock").notNull().default("");
 const createdAt = () => integer("created_at", { mode: "timestamp_ms" }).notNull();
 const updatedAt = () => integer("updated_at", { mode: "timestamp_ms" }).notNull();
 
@@ -56,6 +58,7 @@ export const pages = sqliteTable("pages", {
   status: text("status", { enum: ["draft", "published"] }).notNull().default("draft"),
   sections: text("sections", { mode: "json" }).$type<RawSection[]>().notNull(),
   seo: text("seo", { mode: "json" }).$type<SeoValue>().notNull(),
+  lock: lock(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -82,6 +85,7 @@ export const projects = sqliteTable(
     /** True for the starter content, until it is edited. */
     sample: integer("sample", { mode: "boolean" }).notNull().default(false),
     seo: text("seo", { mode: "json" }).$type<SeoValue>().notNull(),
+    lock: lock(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

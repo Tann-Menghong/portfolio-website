@@ -11,6 +11,9 @@ export const LIMITS = {
   // High enough that a stranger can't easily lock the owner out by guessing.
   loginAccount: { max: 50, window: 15 * MINUTE },
   setup: { max: 10, window: 15 * MINUTE },
+  unlockAddress: { max: 10, window: 15 * MINUTE },
+  // For one password from anywhere, so guessing it from many addresses gets nowhere either.
+  unlockAny: { max: 150, window: 15 * MINUTE },
   contact: { max: 5, window: 60 * MINUTE },
   // Guests answering an invitation often share one connection.
   form: { max: 12, window: 60 * MINUTE },

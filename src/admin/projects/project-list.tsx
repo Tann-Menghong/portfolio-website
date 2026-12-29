@@ -3,6 +3,7 @@
 import { Copy, Ellipsis, Eye, EyeOff, PenLine, Plus, SquareArrowOutUpRight, Star, Trash2 } from "lucide-react";
 import { useOptimistic, type ReactNode } from "react";
 import { NewEntryDialog } from "@/admin/entries/new-entry";
+import { LockBadge } from "@/admin/fields/lock";
 import { Button, IconButton } from "@/admin/ui/button";
 import { Badge, Empty, PageHeader } from "@/admin/ui/layout";
 import { Menu, useConfirm } from "@/admin/ui/overlay";
@@ -21,6 +22,7 @@ export type ProjectRow = {
   year: string;
   featured: boolean;
   status: "draft" | "published";
+  lock: string;
   sample: boolean;
   picture: ReactNode;
 };
@@ -71,8 +73,9 @@ export function ProjectList({ projects, startNew }: { projects: ProjectRow[]; st
                       handle={<DragHandle {...handle} label={`Move ${row.title}`} />}
                       picture={row.picture}
                       badges={
-                        (row.sample || !isPublic) && (
+                        (row.sample || !isPublic || row.lock) && (
                           <>
+                            {row.lock && <LockBadge />}
                             {row.sample && <Badge>Sample</Badge>}
                             {!isPublic && <Badge>Draft</Badge>}
                           </>

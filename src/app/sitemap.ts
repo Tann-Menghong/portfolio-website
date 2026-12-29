@@ -14,8 +14,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!site.seo.indexable) return [];
   const db = await getDb();
   const [pageRows, projectRows, postRows, entryRows] = await db.batch([
-    db.select({ slug: pages.slug, seo: pages.seo, updatedAt: pages.updatedAt }).from(pages).where(eq(pages.status, "published")),
-    db.select({ slug: projects.slug, seo: projects.seo, updatedAt: projects.updatedAt }).from(projects).where(eq(projects.status, "published")),
+    db.select({ slug: pages.slug, seo: pages.seo, updatedAt: pages.updatedAt }).from(pages).where(and(eq(pages.status, "published"), eq(pages.lock, ""))),
+    db.select({ slug: projects.slug, seo: projects.seo, updatedAt: projects.updatedAt }).from(projects).where(and(eq(projects.status, "published"), eq(projects.lock, ""))),
     db
       .select({ slug: posts.slug, seo: posts.seo, updatedAt: posts.updatedAt })
       .from(posts)

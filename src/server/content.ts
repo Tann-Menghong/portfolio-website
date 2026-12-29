@@ -20,7 +20,7 @@ const live = () => and(eq(posts.status, "published"), lte(posts.publishedAt, new
 
 const minutes = sql<number>`max(1, cast(round(length(${posts.body}) / 1300.0) as integer))`;
 
-export const projectCard = {
+const projectCard = {
   id: projects.id,
   slug: projects.slug,
   title: projects.title,
@@ -30,6 +30,7 @@ export const projectCard = {
   year: projects.year,
   featured: projects.featured,
   sample: projects.sample,
+  lock: projects.lock,
 };
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
@@ -59,7 +60,7 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
       .orderBy(asc(entries.position), desc(entries.createdAt)),
   ]);
   return {
-    projects: projectRows,
+    projects: projectRows.map(({ lock, ...project }) => ({ ...project, locked: lock !== "" })),
     posts: postRows.map((post) => ({ ...post, date: post.date.toISOString() })),
     collections: collectionRows.map(({ id, slug, name, singular, pages, fields }) => {
       const short = fields.filter((field) => field.kind !== "rich");

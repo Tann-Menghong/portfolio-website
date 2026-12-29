@@ -2,6 +2,7 @@
 
 import { Copy, Ellipsis, Eye, EyeOff, House, List, ListX, PenLine, Plus, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import { useOptimistic } from "react";
+import { LockBadge } from "@/admin/fields/lock";
 import { Button, IconButton } from "@/admin/ui/button";
 import { Badge, PageHeader } from "@/admin/ui/layout";
 import { Menu, useConfirm } from "@/admin/ui/overlay";
@@ -17,6 +18,7 @@ export type PageRow = {
   slug: string;
   title: string;
   status: "draft" | "published";
+  lock: string;
   inMenu: boolean;
   /** Milliseconds */
   updatedAt: number;
@@ -41,6 +43,7 @@ export function PageList({ pages, startNew }: { pages: PageRow[]; startNew: bool
         {rows.map((row) => {
           const home = row.slug === "";
           const isPublic = row.status === "published";
+          const state = home ? <Badge tone="brand">Home</Badge> : !isPublic ? <Badge>Draft</Badge> : !row.inMenu ? <Badge>Not in menu</Badge> : null;
           return (
             <li key={row.id} className={rowItemClass}>
               <Row
@@ -48,7 +51,12 @@ export function PageList({ pages, startNew }: { pages: PageRow[]; startNew: bool
                 title={row.title}
                 note={`/${row.slug}`}
                 badges={
-                  home ? <Badge tone="brand">Home</Badge> : !isPublic ? <Badge>Draft</Badge> : !row.inMenu ? <Badge>Not in menu</Badge> : null
+                  (row.lock || state) && (
+                    <>
+                      {row.lock && <LockBadge />}
+                      {state}
+                    </>
+                  )
                 }
               >
                 <span className="w-24 text-end text-sm text-dim max-sm:hidden">

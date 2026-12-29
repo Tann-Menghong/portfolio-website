@@ -25,7 +25,7 @@ export function HistoryDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pageId: string;
-  onLoad: (version: { page: PageDraft } | { design: Design }) => void;
+  onLoad: (version: { page: Omit<PageDraft, "lock"> } | { design: Design }) => void;
 }) {
   const [versions, setVersions] = useState<Record<Kind, Version[]> | null>(null);
   const [kind, setKind] = useState<Kind>("page");

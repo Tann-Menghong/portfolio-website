@@ -12,9 +12,13 @@ export type Library = {
   postTags: string[];
   tools: string[];
   collections: { id: string; name: string; fields: EntryField[]; /** Tags in use, by the id of their field. */ tags: Record<string, string[]> }[];
+  /** Passwords that pages and projects can ask for. */
+  locks: LockName[];
 };
 
-const LibraryContext = createContext<Library>({ links: [], projects: [], projectTags: [], postTags: [], tools: [], collections: [] });
+export type LockName = { id: string; name: string };
+
+const LibraryContext = createContext<Library>({ links: [], projects: [], projectTags: [], postTags: [], tools: [], collections: [], locks: [] });
 
 export const useLibrary = () => useContext(LibraryContext);
 

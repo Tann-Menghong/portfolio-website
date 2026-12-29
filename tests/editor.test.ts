@@ -4,7 +4,7 @@ import { parseSite } from "@/lib/content/site";
 import { EMPTY_SEO } from "@/lib/content/values";
 
 const doc: Doc = {
-  page: { title: "Home", slug: "", status: "published", sections: [], seo: EMPTY_SEO },
+  page: { title: "Home", slug: "", status: "published", sections: [], seo: EMPTY_SEO, lock: "" },
   design: parseSite({}),
 };
 const rename = (state: EditorState, title: string, at: number, tag = "title") =>

@@ -455,8 +455,8 @@ export function Editor({ id, doc: initial, readAt, site: savedSite, catalog, pag
         pageId={id}
         onLoad={(version) => {
           select(null);
-          // Versions bring back content. Which address a page lives at, and whether it is public, stays as it is now.
-          update((d) => ("page" in version ? { ...d, page: { ...version.page, slug: d.page.slug, status: d.page.status } } : { ...d, design: version.design }));
+          // Versions bring back content. Which address a page lives at, and who may see it, stays as it is now.
+          update((d) => ("page" in version ? { ...d, page: { ...version.page, slug: d.page.slug, status: d.page.status, lock: d.page.lock } } : { ...d, design: version.design }));
         }}
       />
     </div>

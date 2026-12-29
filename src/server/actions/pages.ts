@@ -21,6 +21,8 @@ export type PageDraft = {
   status: "draft" | "published";
   seo: SeoValue;
   sections: Section[];
+  /** The password it asks for, or nothing. */
+  lock: string;
 };
 
 const stored = (sections: Section[]) => sections as unknown as RawSection[];
@@ -94,7 +96,11 @@ export async function saveEditor(input: {
         seo: seoValue.parse(input.page.seo),
         sections: stored(cleanSections(input.page.sections)),
       };
-      await db.update(pages).set({ ...next, updatedAt: now }).where(eq(pages.id, current.id));
+      const { lock } = input.page;
+      await db
+        .update(pages)
+        .set({ ...next, lock: typeof lock === "string" ? lock : current.lock, updatedAt: now })
+        .where(eq(pages.id, current.id));
       if (slug !== current.slug) await keepOldAddress(`/${current.slug}`, `/${slug}`);
       const { title: t, slug: s, status, seo, sections } = current;
       await remember(
@@ -212,7 +218,8 @@ export async function getVersions(pageId: string): Promise<Result<{ page: Versio
   });
 }
 
-export async function getPageVersion(pageId: string, versionId: string): Promise<Result<PageDraft>> {
+/** Everything but the password: going back to an old version must never open a page that is closed now. */
+export async function getPageVersion(pageId: string, versionId: string): Promise<Result<Omit<PageDraft, "lock">>> {
   return asOwner(async () => {
     const data = (await readVersion({ entity: "page", entityId: pageId }, versionId)) as Partial<PageDraft> | null;
     if (!data) throw new Problem("That version is no longer kept.");

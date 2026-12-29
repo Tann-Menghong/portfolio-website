@@ -54,12 +54,15 @@ export function SeoFields({
   onChange,
   fallback,
   address,
+  locked = false,
 }: {
   value: SeoValue;
   onChange: (change: Partial<SeoValue>) => void;
   /** What is used when a box is left empty. */
   fallback: { title: string; description: string; picture?: string };
   address: string;
+  /** Asks for a password, which search engines don't have. */
+  locked?: boolean;
 }) {
   const title = value.title || fallback.title;
   const description = value.description || fallback.description;
@@ -90,8 +93,9 @@ export function SeoFields({
       )}
       <Switch
         label="Hide from search engines"
-        help="People with the link can still open it."
-        checked={value.hidden}
+        help={locked ? "Always on for anything with a password." : "People with the link can still open it."}
+        checked={locked || value.hidden}
+        disabled={locked}
         onChange={(hidden) => onChange({ hidden })}
       />
     </div>

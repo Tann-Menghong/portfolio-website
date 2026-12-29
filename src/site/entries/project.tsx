@@ -5,7 +5,7 @@ import type { ImageValue } from "@/lib/content/values";
 import { isBlankHtml } from "@/lib/text";
 import { arrows, type RenderContext } from "../context";
 import { Lightbox } from "../islands/lightbox";
-import { Arrow } from "../ui/icon";
+import { Arrow, LockMark } from "../ui/icon";
 import { Cover, Picture, Prose, SmartLink, TextLink } from "../ui/parts";
 
 /** Uploaded covers keep their own shape unless it is extreme; drawn ones become a wide band. */
@@ -117,6 +117,7 @@ export function ProjectView({
                 <SmartLink href={projectHref(next.slug)} className="cover-link">
                   {next.title}
                 </SmartLink>
+                {next.locked && <LockMark label={labels.lockedMark} />}
               </h2>
               {next.summary && <p className="lead">{next.summary}</p>}
             </div>

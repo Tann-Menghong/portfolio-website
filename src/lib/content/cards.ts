@@ -13,6 +13,8 @@ export type ProjectCard = {
   year: string;
   featured: boolean;
   sample: boolean;
+  /** Whether it takes a password to see more than this. */
+  locked: boolean;
 };
 
 export type PostCard = {

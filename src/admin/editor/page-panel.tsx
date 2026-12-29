@@ -1,5 +1,6 @@
 "use client";
 
+import { LockInput } from "@/admin/fields/lock";
 import { AddressInput, SeoFields } from "@/admin/fields/seo";
 import { Field, Input, Segmented, Switch } from "@/admin/ui/form";
 import { pageSummary } from "@/lib/content/sections";
@@ -46,7 +47,8 @@ export function PagePanel({ doc, onUpdate, site }: { doc: Doc; onUpdate: Update;
   const { page } = doc;
   const home = page.slug === "";
   const set = (change: Partial<PageDraft>, tag?: string) => onUpdate((d) => ({ ...d, page: { ...d.page, ...change } }), tag);
-  const summary = pageSummary(page.sections);
+  // What a password protects isn't quoted anywhere.
+  const summary = page.lock ? "" : pageSummary(page.sections);
   const { name, role } = site.identity;
   const siteTitle = site.seo.title || (role ? `${name}, ${role}` : name);
 
@@ -78,6 +80,7 @@ export function PagePanel({ doc, onUpdate, site }: { doc: Doc; onUpdate: Update;
           </div>
         </>
       )}
+      <LockInput value={page.lock} onChange={(lock) => set({ lock })} help={`Visitors only see ${home ? "your name" : "the page’s name"} until they enter it.`} />
       <Switch label="Show in the menu" checked={inMenu(doc)} onChange={(show) => onUpdate((d) => withMenuLink(d, show))} />
       <hr />
       <h2 className="font-semibold">Search and sharing</h2>
@@ -89,6 +92,7 @@ export function PagePanel({ doc, onUpdate, site }: { doc: Doc; onUpdate: Update;
           description: home ? site.seo.description || summary : summary || site.seo.description,
         }}
         address={`${siteHost(site.seo.siteUrl)}${home ? "" : `/${page.slug}`}`}
+        locked={page.lock !== ""}
       />
     </div>
   );

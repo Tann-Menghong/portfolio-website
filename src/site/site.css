@@ -2796,6 +2796,16 @@
     font-weight: 500;
   }
 
+  .lock-mark {
+    margin-inline-start: 0.4em;
+    color: var(--muted);
+  }
+
+  .lock-mark svg {
+    display: inline;
+    vertical-align: -0.04em;
+  }
+
   .form-sent {
     font-family: var(--font-heading);
     font-size: 1.6em;
@@ -2923,6 +2933,36 @@
 
   .entry-gallery {
     margin-top: clamp(2.5rem, 5cqi, 4.5rem);
+  }
+
+  /* Pages that ask for a password */
+
+  .locked {
+    min-height: 62svh;
+  }
+
+  .locked .entry-head {
+    margin-bottom: clamp(1.5rem, 3cqi, 2.25rem);
+  }
+
+  .locked-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem 0.75rem;
+    max-width: 27rem;
+    margin-bottom: clamp(2.5rem, 5cqi, 4.5rem);
+  }
+
+  .locked-form .wide {
+    grid-column: 1 / -1;
+  }
+
+  .form-problem:empty {
+    display: none;
+  }
+
+  /* Whoever has been let in before goes straight through. */
+  [data-known] .locked:not([data-asks]) > .form {
+    visibility: hidden;
   }
 
   .post-body {

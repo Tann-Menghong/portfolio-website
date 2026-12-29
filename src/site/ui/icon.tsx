@@ -51,6 +51,15 @@ export function Arrow({ out = false }: { out?: boolean }) {
   );
 }
 
+export function LockMark({ label }: { label: string }) {
+  return (
+    <span className="lock-mark">
+      <Lock size="0.72em" strokeWidth={2.4} aria-hidden="true" />
+      <span className="unseen">{label}</span>
+    </span>
+  );
+}
+
 export function Tick() {
   return (
     <svg className="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">

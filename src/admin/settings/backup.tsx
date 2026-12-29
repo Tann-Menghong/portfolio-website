@@ -64,7 +64,8 @@ export function BackupSettings() {
     <div className="grid gap-5">
       <Panel title="Download a backup">
         <p className="max-w-prose text-dim">
-          One file with your pages, projects, posts, collections, design, settings and media. Messages, visitor counts and your password aren’t in it.
+          One file with your pages, projects, posts, collections, design, settings and media. Messages, visitor counts and your sign-in aren’t in it. Keep it somewhere
+          private: drafts are in it too, and so is everything behind a password.
         </p>
         <a href="/api/backup" download className={buttonClass({ variant: "primary" }, "mt-4")}>
           <Download size={16} aria-hidden /> Download backup

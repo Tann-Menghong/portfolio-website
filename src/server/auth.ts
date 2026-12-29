@@ -43,6 +43,9 @@ export async function requireOwner(): Promise<Owner> {
   redirect((await hasOwner()) ? "/admin/login" : "/admin/setup");
 }
 
+/** Decided per request, so signing in also works on plain http while testing on a local network. */
+export const isEncrypted = (list: Headers) => list.get("x-forwarded-proto")?.split(",")[0].trim() === "https";
+
 export async function startSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const [jar, list, db] = [await cookies(), await headers(), await getDb()];
@@ -58,9 +61,7 @@ export async function startSession(userId: string): Promise<void> {
       createdAt: now,
     }),
   ]);
-  // Decided per request, so signing in also works on plain http while testing on a local network.
-  const secure = list.get("x-forwarded-proto")?.split(",")[0].trim() === "https";
-  const shared = { secure, sameSite: "lax", path: "/", expires: expiresAt } as const;
+  const shared = { secure: isEncrypted(list), sameSite: "lax", path: "/", expires: expiresAt } as const;
   jar.set(SESSION_COOKIE, token, { ...shared, httpOnly: true });
   jar.set(HINT_COOKIE, "1", shared);
 }

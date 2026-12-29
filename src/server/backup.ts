@@ -10,10 +10,12 @@ import { asRecord, bool, seoValue, str, type RawSection } from "@/lib/content/va
 import { cleanPath } from "@/lib/text";
 import { BACKUP_FORMAT, type Restored } from "@/lib/backup";
 import { FILE_TYPES } from "@/lib/media";
+import { parseLocks } from "@/lib/locks";
 import { parseLooks } from "@/lib/theme/looks";
 import { Problem } from "./auth";
 import { cleanSections } from "./clean";
 import { cleanValues } from "./collections";
+import { LOCKS_KEY } from "./locks";
 import { LOOKS_KEY } from "./looks";
 import { cleanRich } from "./rich";
 
@@ -21,6 +23,7 @@ import { cleanRich } from "./rich";
  * A backup is a text file with one JSON object per line: a header, then every
  * setting, page, project, post and collection, then the media library with its
  * files. It holds no account, no sessions, no messages and no visitor counts.
+ * Passwords for pages are in it as hashes, so those pages stay closed when restored.
  */
 
 const isSiteKey = (key: string): key is SiteKey => Object.hasOwn(SITE_SCHEMAS, key);
@@ -44,7 +47,7 @@ async function* backupLines(): AsyncGenerator<unknown, void> {
   const db = await getDb();
   yield { portfolio: BACKUP_FORMAT, exportedAt: new Date().toISOString() };
   for (const { key, value } of await db.select().from(settings)) {
-    if (isSiteKey(key) || key === "redirects" || key === LOOKS_KEY) yield { table: "settings", row: { key, value } };
+    if (isSiteKey(key) || key === "redirects" || key === LOOKS_KEY || key === LOCKS_KEY) yield { table: "settings", row: { key, value } };
   }
   for (const row of await db.select().from(pages)) yield { table: "pages", row };
   for (const row of await db.select().from(projects).orderBy(asc(projects.position))) yield { table: "projects", row };
@@ -77,6 +80,7 @@ const pageRow = z.object({
   status: z.enum(["draft", "published"]).catch("draft"),
   sections: z.unknown().transform((sections) => cleanSections(sections) as unknown as RawSection[]),
   seo: seoValue,
+  lock: str(),
 });
 const projectRow = projectDraft.extend({
   ...stamps,
@@ -148,6 +152,7 @@ export async function restoreContent(input: unknown): Promise<Restored> {
   const values = content.settings.flatMap(({ key, value }): { key: string; value: unknown; updatedAt: Date }[] => {
     if (key === "redirects") return [{ key, value: z.record(z.string(), z.string()).catch({}).parse(value), updatedAt: now }];
     if (key === LOOKS_KEY) return [{ key, value: parseLooks(value), updatedAt: now }];
+    if (key === LOCKS_KEY) return [{ key, value: parseLocks(value), updatedAt: now }];
     if (!isSiteKey(key)) return [];
     const object = asRecord(value);
     // Wording is stored as differences only; everything else as complete documents.

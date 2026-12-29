@@ -6,6 +6,7 @@ import { collectionDraft, coverOf, entryDraft, entryHref, filledIn, plainText, r
 import { chosenDate, postDraft, projectDraft } from "@/lib/content/entries";
 import { parseSections } from "@/lib/content/sections";
 import { getCatalog, getSite } from "./content";
+import { getLocks } from "./locks";
 
 /** Reads for the admin. Unlike the public ones, these include drafts. */
 
@@ -125,6 +126,7 @@ export async function listPages() {
       slug: pages.slug,
       title: pages.title,
       status: pages.status,
+      lock: pages.lock,
       updatedAt: pages.updatedAt,
     })
     .from(pages)
@@ -146,9 +148,27 @@ export async function listProjects() {
       featured: projects.featured,
       status: projects.status,
       sample: projects.sample,
+      lock: projects.lock,
     })
     .from(projects)
     .orderBy(asc(projects.position), desc(projects.createdAt));
+}
+
+/** The passwords pages can ask for, and what asks for each of them. */
+export async function listLocks() {
+  const db = await getDb();
+  const [locks, [onPages, onProjects]] = await Promise.all([
+    getLocks(),
+    db.batch([
+      db.select({ id: pages.id, title: pages.title, lock: pages.lock }).from(pages).where(ne(pages.lock, "")),
+      db.select({ id: projects.id, title: projects.title, lock: projects.lock }).from(projects).where(ne(projects.lock, "")),
+    ]),
+  ]);
+  const used = [
+    ...onPages.map((page) => ({ ...page, href: `/admin/editor/${page.id}` })),
+    ...onProjects.map((project) => ({ ...project, href: `/admin/projects/${project.id}` })),
+  ];
+  return locks.map(({ id, name }) => ({ id, name, uses: used.filter((item) => item.lock === id).map(({ title, href }) => ({ title, href })) }));
 }
 
 export async function listPosts() {
@@ -264,14 +284,14 @@ export async function getEditorData(id: string) {
   const db = await getDb();
   const [[page], site, catalog, all] = await Promise.all([db.select().from(pages).where(eq(pages.id, id)).limit(1), getSite(), getCatalog(), listPages()]);
   if (!page) return null;
-  const { title, slug, status, seo } = page;
+  const { title, slug, status, seo, lock } = page;
   return {
     readAt,
     site,
     catalog,
     pages: all.map((other) => ({ id: other.id, title: other.title, status: other.status })),
     doc: {
-      page: { title, slug, status, seo, sections: parseSections(page.sections) },
+      page: { title, slug, status, seo, lock, sections: parseSections(page.sections) },
       design: { theme: site.theme, header: site.header, footer: site.footer },
     },
   };

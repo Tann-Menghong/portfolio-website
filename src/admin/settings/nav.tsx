@@ -9,6 +9,7 @@ const TABS = [
   ["sharing", "Search and sharing"],
   ["wording", "Wording"],
   ["contact", "Contact form"],
+  ["passwords", "Passwords"],
   ["code", "Code and privacy"],
   ["account", "Account"],
   ["backup", "Backup"],

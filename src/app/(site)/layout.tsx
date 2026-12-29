@@ -5,6 +5,7 @@ import { hasOwner } from "@/server/auth";
 import { getContext } from "@/server/context";
 import { getSite } from "@/server/content";
 import { headElements } from "@/server/head";
+import { getLocks } from "@/server/locks";
 import { icons, siteUrl } from "@/server/metadata";
 import { themeAttributes } from "@/lib/theme/css";
 import { SiteFrame } from "@/site/frame/frame";
@@ -40,10 +41,10 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   if (!(await hasOwner())) redirect("/admin/setup");
 
-  const ctx = await getContext();
+  const [ctx, locks] = await Promise.all([getContext(), getLocks()]);
   const { theme, seo, advanced, header } = ctx.site;
   const language = seo.language || "en";
-  const remembered = rememberScript({ mode: theme.modeToggle, notice: header.noticeClose && hasNotice(ctx.site) });
+  const remembered = rememberScript({ mode: theme.modeToggle, notice: header.noticeClose && hasNotice(ctx.site), locks: locks.length > 0 });
 
   return (
     <html lang={language} dir={textDirection(language)} {...themeAttributes(theme)} suppressHydrationWarning>

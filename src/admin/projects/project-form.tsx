@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EntryForm, retitled } from "@/admin/entries/entry-form";
 import { useEntry } from "@/admin/entries/use-entry";
 import { FieldForm } from "@/admin/fields/form";
+import { LockInput } from "@/admin/fields/lock";
 import { GalleryInput, ImageInput, type GalleryImage } from "@/admin/fields/pictures";
 import { RichInput } from "@/admin/fields/rich";
 import { AddressInput } from "@/admin/fields/seo";
@@ -60,7 +61,7 @@ export function ProjectForm({ id, draft: initial, readAt, siteName, site }: { id
       address={projectHref(entry.stored.slug)}
       duplicate={() => duplicateProject(id)}
       remove={() => deleteProject(id, true)}
-      seo={{ fallback: { title: `${draft.title || "Untitled"} – ${siteName}`, description: draft.summary }, site }}
+      seo={{ fallback: { title: `${draft.title || "Untitled"} – ${siteName}`, description: draft.summary }, site, locked: draft.lock !== "" }}
       details={
         <>
           <Field label="Cover" help={draft.cover ? undefined : "Without one, artwork is drawn in your colors."}>
@@ -87,6 +88,7 @@ export function ProjectForm({ id, draft: initial, readAt, siteName, site }: { id
           <Field label="Address" help={entry.stored.status === "published" ? "If you change it, the old address keeps working." : undefined}>
             {(ids) => <AddressInput {...ids} prefix="/projects/" value={draft.slug} onChange={(slug) => slug && set({ slug })} />}
           </Field>
+          <LockInput value={draft.lock} onChange={(lock) => set({ lock })} help="Visitors only see the name, summary and cover until they enter it." />
         </>
       }
     >

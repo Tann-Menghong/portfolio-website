@@ -9,11 +9,12 @@ import { parseSections, sectionTitle } from "@/lib/content/sections";
 import { RESUME_PATH } from "@/lib/content/site";
 import { truncate } from "@/lib/text";
 import { getSite } from "./content";
+import { getLocks } from "./locks";
 
 /** Everything on the site that a form can link to or choose from, drafts included. */
 export async function getLibrary(): Promise<Library> {
   const db = await getDb();
-  const { identity } = await getSite();
+  const [{ identity }, locks] = await Promise.all([getSite(), getLocks()]);
   const [pageRows, projectRows, postRows, collectionRows, entryRows] = await db.batch([
     db.select({ slug: pages.slug, title: pages.title, sections: pages.sections }).from(pages).orderBy(asc(pages.createdAt)),
     db
@@ -65,5 +66,6 @@ export async function getLibrary(): Promise<Library> {
         fields.filter((field) => field.kind === "tags").map((field) => [field.id, names(own(id).map(({ values }) => ({ tags: readValue("tags", values[field.id]) })))]),
       ),
     })),
+    locks: locks.map(({ id, name }) => ({ id, name })),
   };
 }

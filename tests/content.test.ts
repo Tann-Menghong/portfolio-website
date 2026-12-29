@@ -78,9 +78,9 @@ describe("the announcement bar", () => {
 
 describe("what a visitor's browser remembers", () => {
   it("is only read when the site uses it", () => {
-    expect(rememberScript({ mode: false, notice: false })).toBeNull();
-    expect(rememberScript({ mode: true, notice: false })).not.toContain(NOTICE_KEY);
-    const both = rememberScript({ mode: true, notice: true })!;
+    expect(rememberScript({ mode: false, notice: false, locks: false })).toBeNull();
+    expect(rememberScript({ mode: true, notice: false, locks: false })).not.toContain(NOTICE_KEY);
+    const both = rememberScript({ mode: true, notice: true, locks: false })!;
     const dataset: Record<string, string> = {};
     const run = (stored: Record<string, string>) =>
       new Function("document", "localStorage", both)({ documentElement: { dataset } }, { getItem: (key: string) => stored[key] ?? null });
@@ -88,6 +88,17 @@ describe("what a visitor's browser remembers", () => {
     expect(dataset).toEqual({});
     run({ [MODE_KEY]: "dark", [NOTICE_KEY]: "abc" });
     expect(dataset).toEqual({ mode: "dark", notice: "abc" });
+  });
+
+  it("knows who has been let into something, and the owner", () => {
+    const script = rememberScript({ mode: false, notice: false, locks: true })!;
+    const knows = (cookie: string) => {
+      const dataset: Record<string, string> = {};
+      new Function("document", script)({ cookie, documentElement: { dataset } });
+      return "known" in dataset;
+    };
+    expect(["", "a=1; portfolio_known=0", "my_portfolio_known=1"].map(knows)).toEqual([false, false, false]);
+    expect(["portfolio_known=1", "a=1; portfolio_known=1; b=2", "a=1; portfolio_owner=1"].map(knows)).toEqual([true, true, true]);
   });
 });
 

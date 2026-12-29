@@ -9,9 +9,10 @@ import { getEntryByPath, getPageBySlug, getSite } from "@/server/content";
 import { getContext } from "@/server/context";
 import { describe, jsonLd, personLd, siteUrl } from "@/server/metadata";
 import { movedTo } from "@/server/publish";
+import { pageContent } from "@/server/views";
 import { EntryView } from "@/site/entries/entry";
+import { LockedPage } from "@/site/entries/locked";
 import { EditShortcut } from "@/site/islands/visit";
-import { PageSections } from "@/site/sections";
 
 export const revalidate = 600;
 /** Nothing is built ahead of time: content lives in the database, not in the build. */
@@ -34,12 +35,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       image: coverOf(collection.fields, entry.values),
     });
   }
-  const summary = pageSummary(parseSections(page.sections));
+  // What a password protects isn't quoted anywhere, and search engines have no use for the box to type it in.
+  const summary = page.lock ? "" : pageSummary(parseSections(page.sections));
   return describe(site, {
     path: `/${page.slug}`,
     title: page.slug ? page.title : undefined,
     description: page.slug ? summary : site.seo.description || summary,
-    seo: page.seo,
+    seo: page.lock ? { ...page.seo, hidden: true } : page.seo,
   });
 }
 
@@ -64,7 +66,7 @@ export default async function SitePage({ params }: Props) {
 
   return (
     <>
-      <PageSections sections={parseSections(page.sections)} ctx={ctx} />
+      {page.lock ? <LockedPage id={page.id} title={page.slug ? page.title : ctx.site.identity.name} ctx={ctx} /> : await pageContent(page)}
       {!page.slug && (
         <script
           type="application/ld+json"

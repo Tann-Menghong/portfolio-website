@@ -52,7 +52,7 @@ export function EntryForm<D extends Basics>({
   remove: () => Promise<Result>;
   children: ReactNode;
   details?: ReactNode;
-  seo?: { fallback: { title: string; description: string }; site: string };
+  seo?: { fallback: { title: string; description: string }; site: string; locked?: boolean };
 }) {
   const { draft, stored, dirty, busy, set, save } = entry;
   const router = useRouter();
@@ -151,7 +151,7 @@ export function EntryForm<D extends Basics>({
               <details className="group rounded-panel border bg-panel">
                 <summary className="flex min-h-12 items-center justify-between px-4 font-semibold sm:px-5 [&::-webkit-details-marker]:hidden">
                   Search and sharing
-                  <span className="text-sm font-normal text-dim group-open:hidden">{draft.seo.hidden ? "Hidden" : "Automatic"}</span>
+                  <span className="text-sm font-normal text-dim group-open:hidden">{draft.seo.hidden || seo.locked ? "Hidden" : "Automatic"}</span>
                 </summary>
                 <div className="border-t p-4 sm:p-5">
                   <SeoFields
@@ -159,6 +159,7 @@ export function EntryForm<D extends Basics>({
                     onChange={(change) => set({ seo: { ...draft.seo, ...change } } as Partial<D>)}
                     fallback={seo.fallback}
                     address={`${seo.site}${address ?? ""}`}
+                    locked={seo.locked}
                   />
                 </div>
               </details>

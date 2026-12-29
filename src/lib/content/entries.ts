@@ -26,6 +26,7 @@ export const projectDraft = z.object({
   year: line(40),
   links: listOf(linkValue).transform((links) => links.filter((link) => link.label || link.href)),
   featured: bool(false),
+  lock: str(),
 });
 export type ProjectDraft = z.output<typeof projectDraft>;
 
